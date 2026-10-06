@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">AABA Trade</string>
+    <string name="title_activity_main">AABA Trade</string>
+    <string name="package_name">com.aaba.trade</string>
+    <string name="custom_url_scheme">com.aaba.trade</string>
+</resources>

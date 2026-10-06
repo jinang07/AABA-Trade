@@ -1,0 +1,205 @@
+@import "tailwindcss" source(none);
+@source "../src";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * AABA design system — Midnight Navy, Brand Blue & Afro Orange Palette
+ */
+
+@theme inline {
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --font-display: "Sora", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-navy: var(--navy);
+  --color-navy-foreground: var(--navy-foreground);
+  --color-saffron: var(--saffron);
+  --color-saffron-foreground: var(--saffron-foreground);
+  --color-teal: var(--teal);
+  --color-gold: var(--gold);
+  --color-subtle: var(--subtle);
+  --color-midnight-navy: var(--midnight-navy);
+  --color-brand-blue: var(--brand-blue);
+  --color-brand-orange: var(--brand-orange);
+  --color-arabian-teal: var(--arabian-teal);
+  --color-gold-shield: var(--gold-shield);
+  --color-canvas: var(--canvas);
+  --color-card-bg: var(--card-bg);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --shadow-panel: 0 1px 3px rgba(6, 24, 52, 0.05), 0 10px 25px -5px rgba(6, 24, 52, 0.08);
+  --shadow-lift: 0 14px 35px -8px rgba(6, 24, 52, 0.16);
+}
+
+:root {
+  --radius: 0.75rem;
+
+  /* User-defined palette */
+  --midnight-navy: #061834;
+  --brand-blue: #144891;
+  --brand-orange: #f78f1e;
+  --arabian-teal: #0d9488;
+  --gold-shield: #d97706;
+  --canvas: #f8fafc;
+  --card-bg: #ffffff;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-tertiary: #94a3b8;
+
+  /* Semantic UI mappings */
+  --background: var(--canvas);
+  --foreground: var(--text-primary);
+  --card: var(--card-bg);
+  --card-foreground: var(--text-primary);
+  --popover: var(--card-bg);
+  --popover-foreground: var(--text-primary);
+  --primary: var(--brand-blue);
+  --primary-foreground: #ffffff;
+  --secondary: #f1f5f9;
+  --secondary-foreground: var(--text-primary);
+  --muted: #f1f5f9;
+  --muted-foreground: var(--text-secondary);
+  --accent: #fff7ed;
+  --accent-foreground: #c2410c;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: #e2e8f0;
+  --input: #e2e8f0;
+  --ring: var(--brand-blue);
+  --navy: var(--midnight-navy);
+  --navy-foreground: #f8fafc;
+  --saffron: var(--brand-orange);
+  --saffron-foreground: #ffffff;
+  --teal: var(--arabian-teal);
+  --gold: var(--gold-shield);
+  --subtle: var(--text-tertiary);
+
+  --sidebar: var(--midnight-navy);
+  --sidebar-foreground: #f8fafc;
+  --sidebar-primary: var(--brand-orange);
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #0d2a54;
+  --sidebar-accent-foreground: #f8fafc;
+  --sidebar-border: #162e56;
+  --sidebar-ring: var(--brand-blue);
+}
+
+.dark {
+  --background: #061834;
+  --foreground: #f8fafc;
+  --card: #0c2347;
+  --card-foreground: #f8fafc;
+  --popover: #0c2347;
+  --popover-foreground: #f8fafc;
+  --primary: #f78f1e;
+  --primary-foreground: #ffffff;
+  --secondary: #132f5b;
+  --secondary-foreground: #f8fafc;
+  --muted: #132f5b;
+  --muted-foreground: #94a3b8;
+  --accent: #1e3a68;
+  --accent-foreground: #f8fafc;
+  --destructive: #ef4444;
+  --destructive-foreground: #ffffff;
+  --border: rgba(255, 255, 255, 0.12);
+  --input: rgba(255, 255, 255, 0.16);
+  --ring: #f78f1e;
+  --navy: #061834;
+  --navy-foreground: #f8fafc;
+  --saffron: #f78f1e;
+  --saffron-foreground: #ffffff;
+  --teal: #0d9488;
+  --gold: #d97706;
+  --subtle: #94a3b8;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html {
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100vh;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    background-color: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    overflow-x: clip;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    touch-action: pan-y;
+  }
+
+  /* Keep text selection enabled for inputs, editable content, and text content */
+  input,
+  textarea,
+  [contenteditable="true"] {
+    user-select: auto;
+    -webkit-user-select: auto;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+}
+
+@utility surface {
+  background-color: var(--color-card);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-panel);
+}
+
+@utility hero-navy {
+  background-image: linear-gradient(140deg, #061834 0%, #0d2a54 55%, #144891 100%);
+  color: var(--color-navy-foreground);
+}
