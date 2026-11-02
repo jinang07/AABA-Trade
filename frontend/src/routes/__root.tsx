@@ -80,7 +80,7 @@ function NotFoundComponent() {
 
 
 
-function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
+function ErrorComponent({ error, reset }: { error: any; reset?: () => void }) {
 
   console.error("Root error boundary caught:", error);
 
@@ -114,7 +114,7 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 
               router.invalidate();
 
-              reset();
+              reset?.();
 
             }}
 

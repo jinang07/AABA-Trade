@@ -562,10 +562,10 @@ function Overview() {
               key={r.id}
               to={isSupplier ? "/live-rfqs/$rfqId" : "/my-needs/$rfqId"}
               params={{ rfqId: r.id }}
-              className="surface flex flex-wrap items-center justify-between gap-3 p-4 transition-shadow hover:shadow-lift min-w-0 overflow-hidden"
+              className="surface flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 p-4 transition-shadow hover:shadow-lift min-w-0 overflow-hidden"
             >
-              <div className="min-w-0 flex-1">
-                <p className="font-display font-semibold break-words">{r.product_title}</p>
+              <div className="min-w-0 w-full flex-1">
+                <p className="font-display font-semibold text-foreground break-words [overflow-wrap:anywhere]">{r.product_title}</p>
                 <p className="text-sm text-muted-foreground break-words">
                   {r.quantity} {r.unit} · {r.incoterm} {r.destination_port ? `${r.destination_port} · ` : ""}
                   Delivery: {r.delivery_timeline || "Within 30 days"}
@@ -576,7 +576,7 @@ function Overview() {
                   </p>
                 )}
               </div>
-              <div className="shrink-0">
+              <div className="shrink-0 self-start sm:self-auto">
                 <StatusPill status={r.status} />
               </div>
             </Link>

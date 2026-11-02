@@ -194,43 +194,69 @@ function CompareQuotes() {
       </button>
 
       {/* Requirement Details Surface */}
-      <div className="surface p-6 min-w-0">
-        <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-2xl font-bold break-words">{rfq.product_title}</h1>
-            <p className="mt-1 text-sm text-muted-foreground break-words">
+      <div className="surface p-4 sm:p-6 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 min-w-0">
+          <div className="min-w-0 w-full flex-1">
+            <div className="flex items-center justify-between sm:justify-start gap-2 flex-wrap mb-2.5">
+              <StatusPill status={rfq.status} />
+              {isOwner && (
+                <div className="flex sm:hidden items-center gap-1.5 ml-auto">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setEditModalOpen(true)}
+                    className="h-7 px-2.5 text-xs font-semibold gap-1 border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 cursor-pointer"
+                  >
+                    <Pencil className="size-3" />
+                    <span>Edit</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setDeleteConfirmOpen(true)}
+                    className="h-7 px-2.5 text-xs font-semibold gap-1 border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive/60 cursor-pointer"
+                  >
+                    <Trash2 className="size-3" />
+                    <span>Delete</span>
+                  </Button>
+                </div>
+              )}
+            </div>
+            <h1 className="font-display text-xl sm:text-2xl font-bold break-words [overflow-wrap:anywhere] leading-snug text-foreground">
+              {rfq.product_title}
+            </h1>
+            <p className="mt-1.5 text-xs sm:text-sm text-muted-foreground break-words leading-relaxed">
               {rfq.quantity} {rfq.unit} · HS {rfq.hs_code || "—"} · {rfq.incoterm}{" "}
               {rfq.destination_port ? `${rfq.destination_port} · ` : ""}Delivery:{" "}
               {rfq.delivery_timeline || "Within 30 days"}
             </p>
           </div>
-          <div className="shrink-0 flex items-center gap-2 flex-wrap">
-            <StatusPill status={rfq.status} />
-            {isOwner && (
-              <div className="flex items-center gap-1.5">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setEditModalOpen(true)}
-                  className="h-8 px-2.5 text-xs font-semibold gap-1.5 border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 cursor-pointer"
-                >
-                  <Pencil className="size-3.5" />
-                  <span>Edit</span>
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setDeleteConfirmOpen(true)}
-                  className="h-8 px-2.5 text-xs font-semibold gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive/60 cursor-pointer"
-                >
-                  <Trash2 className="size-3.5" />
-                  <span>Delete</span>
-                </Button>
-              </div>
-            )}
-          </div>
+          {isOwner && (
+            <div className="hidden sm:flex items-center gap-1.5 shrink-0 pt-0.5">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setEditModalOpen(true)}
+                className="h-8 px-2.5 text-xs font-semibold gap-1.5 border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 cursor-pointer"
+              >
+                <Pencil className="size-3.5" />
+                <span>Edit</span>
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setDeleteConfirmOpen(true)}
+                className="h-8 px-2.5 text-xs font-semibold gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive/60 cursor-pointer"
+              >
+                <Trash2 className="size-3.5" />
+                <span>Delete</span>
+              </Button>
+            </div>
+          )}
         </div>
         {rfq.product_description && (
           <p className="mt-4 text-sm leading-relaxed break-words whitespace-pre-line">

@@ -389,10 +389,10 @@ function SubmitQuote() {
       )}
 
       {/* Requirement Details */}
-      <div className="surface p-6 min-w-0">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 flex-1">
-            <h1 className="font-display text-2xl font-bold break-words">{rfq.product_title}</h1>
+      <div className="surface p-4 sm:p-6 min-w-0">
+        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3 min-w-0">
+          <div className="min-w-0 w-full flex-1">
+            <h1 className="font-display text-xl sm:text-2xl font-bold break-words [overflow-wrap:anywhere] leading-snug text-foreground">{rfq.product_title}</h1>
             <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground break-words">
               <span className="font-semibold text-foreground">
                 {hasHandshake
@@ -405,7 +405,7 @@ function SubmitQuote() {
               </span>
             </div>
           </div>
-          <div className="shrink-0 flex flex-col items-end gap-1 text-right">
+          <div className="shrink-0 flex items-center sm:flex-col sm:items-end justify-between sm:justify-start gap-1.5 text-left sm:text-right pt-1 sm:pt-0 border-t sm:border-t-0 border-border/40">
             <StatusPill status={rfq.status} />
             {/* Right corner very small font: relative time (e.g. 3 hours ago, 3 days ago) */}
             <span className="text-[10px] text-muted-foreground whitespace-nowrap font-medium">

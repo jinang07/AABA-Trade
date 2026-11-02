@@ -475,7 +475,7 @@ function Catalog({ supplierId }: { supplierId: string }) {
               <Label htmlFor="cat_prod_unit" className="text-xs font-semibold">
                 Unit of Measure
               </Label>
-              <Select value={p.unit} onValueChange={(val) => setP({ ...p, unit: val })}>
+              <Select value={p.unit} onValueChange={(val) => setP({ ...p, unit: val as any })}>
                 <SelectTrigger id="cat_prod_unit" className="h-10 w-full bg-card">
                   <SelectValue placeholder="Unit" />
                 </SelectTrigger>

@@ -323,11 +323,8 @@ function MyNeeds() {
                 className="surface block p-5 rounded-xl border border-border/70 hover:border-primary/50 transition-all hover:shadow-md group"
               >
                 <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                  <div className="space-y-1 flex-1 min-w-0">
+                  <div className="space-y-1.5 flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-display text-lg font-bold text-foreground group-hover:text-primary transition-colors truncate">
-                        {r.product_title}
-                      </span>
                       <StatusPill status={r.status} />
                       {hasAccepted && (
                         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 rounded-full">
@@ -336,6 +333,10 @@ function MyNeeds() {
                         </span>
                       )}
                     </div>
+
+                    <h3 className="font-display text-base sm:text-lg font-bold text-foreground group-hover:text-primary transition-colors break-words [overflow-wrap:anywhere] leading-snug">
+                      {r.product_title}
+                    </h3>
 
                     <div className="flex items-center gap-3 text-xs text-muted-foreground flex-wrap pt-0.5">
                       <span className="font-medium text-foreground">
