@@ -550,7 +550,7 @@ function Overview() {
             {isSupplier ? "Latest demand" : "My latest requirements"}
           </h2>
           <Link
-            to={isSupplier ? "/live-rfqs" : "/post-rfq"}
+            to={isSupplier ? "/live-rfqs" : "/my-needs"}
             className="text-xs font-semibold text-primary hover:underline shrink-0"
           >
             View all →

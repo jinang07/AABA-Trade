@@ -201,14 +201,20 @@ class RFQRequestViewSet(viewsets.ModelViewSet):
     def update(self, request, *args, **kwargs):
         instance = self.get_object()
         user_profile = getattr(request.user, 'profile', None)
-        if not request.user.is_staff and instance.buyer != user_profile:
+        user_profile_id = str(user_profile.id) if user_profile else None
+        if not request.user.is_staff and (not user_profile_id or str(instance.buyer_id) != user_profile_id):
             return Response({'error': 'You do not have permission to update this requirement.'}, status=status.HTTP_403_FORBIDDEN)
         return super().update(request, *args, **kwargs)
+
+    def partial_update(self, request, *args, **kwargs):
+        kwargs['partial'] = True
+        return self.update(request, *args, **kwargs)
 
     def destroy(self, request, *args, **kwargs):
         instance = self.get_object()
         user_profile = getattr(request.user, 'profile', None)
-        if not request.user.is_staff and instance.buyer != user_profile:
+        user_profile_id = str(user_profile.id) if user_profile else None
+        if not request.user.is_staff and (not user_profile_id or str(instance.buyer_id) != user_profile_id):
             return Response({'error': 'You do not have permission to delete this requirement.'}, status=status.HTTP_403_FORBIDDEN)
         return super().destroy(request, *args, **kwargs)
 

@@ -31,10 +31,13 @@ import {
   Bot,
   Handshake,
   Star,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LeadQualificationDeskModal } from "@/components/aaba/LeadQualificationDeskModal";
 import { RateSupplierModal } from "@/components/aaba/RateSupplierModal";
+import { EditRequirementModal } from "@/components/aaba/EditRequirementModal";
 
 function getSafeTelHref(phone: string | null | undefined): string {
   if (!phone) return "#";
@@ -101,6 +104,43 @@ function CompareQuotes() {
   const isFulfilled =
     rfq?.status === "fulfilled" || rfq?.status === "fulfillment" || Boolean(acceptedQuote);
 
+  const [editModalOpen, setEditModalOpen] = useState(false);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  const isOwner = Boolean(
+    profile &&
+      rfq &&
+      (rfq.buyer_id === profile.id ||
+        (rfq as any).buyer?.id === profile.id ||
+        profile.role === "admin")
+  );
+
+  async function handleDeleteRfq() {
+    if (!rfq) return;
+    setIsDeleting(true);
+    try {
+      const { error } = await djangoApi
+        .from("rfq_requests")
+        .delete()
+        .eq("id", rfq.id);
+
+      if (error) throw error;
+
+      toast.success("Requirement deleted successfully");
+      setDeleteConfirmOpen(false);
+      await queryClient.invalidateQueries({ queryKey: ["my-needs"] });
+      await queryClient.invalidateQueries({ queryKey: ["buyer-requirements"] });
+      await queryClient.invalidateQueries({ queryKey: ["overview"] });
+      await queryClient.invalidateQueries({ queryKey: ["live-rfqs"] });
+      navigate({ to: "/my-needs" });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete requirement.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
+
   async function accept(quote: (typeof quotes)[number]) {
     if (!profile || !rfq) return;
     try {
@@ -164,8 +204,32 @@ function CompareQuotes() {
               {rfq.delivery_timeline || "Within 30 days"}
             </p>
           </div>
-          <div className="shrink-0 flex items-center gap-2">
+          <div className="shrink-0 flex items-center gap-2 flex-wrap">
             <StatusPill status={rfq.status} />
+            {isOwner && (
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setEditModalOpen(true)}
+                  className="h-8 px-2.5 text-xs font-semibold gap-1.5 border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 cursor-pointer"
+                >
+                  <Pencil className="size-3.5" />
+                  <span>Edit</span>
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setDeleteConfirmOpen(true)}
+                  className="h-8 px-2.5 text-xs font-semibold gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive/60 cursor-pointer"
+                >
+                  <Trash2 className="size-3.5" />
+                  <span>Delete</span>
+                </Button>
+              </div>
+            )}
           </div>
         </div>
         {rfq.product_description && (
@@ -646,6 +710,64 @@ function CompareQuotes() {
           }}
         />
       )}
+
+      {/* Edit Requirement Modal */}
+      {rfq && (
+        <EditRequirementModal
+          open={editModalOpen}
+          onOpenChange={setEditModalOpen}
+          rfq={rfq}
+          onSuccess={() => {
+            queryClient.invalidateQueries({ queryKey: ["rfq-detail", rfqId] });
+            queryClient.invalidateQueries({ queryKey: ["my-needs"] });
+            queryClient.invalidateQueries({ queryKey: ["buyer-requirements"] });
+            queryClient.invalidateQueries({ queryKey: ["overview"] });
+          }}
+        />
+      )}
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <DialogContent className="max-w-md p-6">
+          <DialogHeader className="space-y-2 text-left">
+            <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
+              <Trash2 className="size-5" />
+            </div>
+            <DialogTitle className="font-display text-lg font-bold">
+              Delete Requirement?
+            </DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-foreground">
+                "{rfq?.product_title}"
+              </span>
+              ? This will permanently remove this buying requirement and all received quotes. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center justify-end gap-2 pt-4 border-t border-border mt-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => setDeleteConfirmOpen(false)}
+              className="cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isDeleting}
+              onClick={handleDeleteRfq}
+              className="gap-1.5 font-semibold cursor-pointer"
+            >
+              {isDeleting ? "Deleting..." : "Delete Requirement"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

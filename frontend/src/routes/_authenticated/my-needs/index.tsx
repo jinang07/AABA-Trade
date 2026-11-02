@@ -1,12 +1,22 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { toast } from "sonner";
 import { djangoApi } from "@/lib/api";
 import { useProfile } from "@/lib/auth";
 import { money, shortDate, daysLeft } from "@/lib/aaba";
+import type { RFQRequest } from "@/lib/django-types";
 import { StatusPill, TierBadge } from "@/components/aaba/Brand";
 import { Button } from "@/components/ui/button";
 import { CurrentPlanModal } from "@/components/aaba/CurrentPlanModal";
+import { EditRequirementModal } from "@/components/aaba/EditRequirementModal";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import {
   FileText,
   Plus,
@@ -19,6 +29,8 @@ import {
   Tag,
   ShieldCheck,
   Award,
+  Pencil,
+  Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -37,8 +49,36 @@ export const Route = createFileRoute("/_authenticated/my-needs/")({
 function MyNeeds() {
   const { data: profile } = useProfile();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [filter, setFilter] = useState<"all" | "open" | "fulfilled">("all");
   const [planModalOpen, setPlanModalOpen] = useState(false);
+  const [editingRfq, setEditingRfq] = useState<RFQRequest | null>(null);
+  const [deletingRfq, setDeletingRfq] = useState<RFQRequest | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+
+  async function handleDeleteRfq() {
+    if (!deletingRfq) return;
+    setIsDeleting(true);
+    try {
+      const { error } = await djangoApi
+        .from("rfq_requests")
+        .delete()
+        .eq("id", deletingRfq.id);
+
+      if (error) throw error;
+
+      toast.success("Requirement deleted successfully");
+      setDeletingRfq(null);
+      await queryClient.invalidateQueries({ queryKey: ["my-needs"] });
+      await queryClient.invalidateQueries({ queryKey: ["buyer-requirements"] });
+      await queryClient.invalidateQueries({ queryKey: ["overview"] });
+      await queryClient.invalidateQueries({ queryKey: ["live-rfqs"] });
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete requirement.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }
 
   const { data, isLoading } = useQuery({
     enabled: !!profile,
@@ -366,10 +406,41 @@ function MyNeeds() {
                         </span>
                       </span>
                     )}
+                    <span className="text-[11px] text-muted-foreground">
+                      Posted on {shortDate(r.created_at)}
+                    </span>
                   </div>
-                  <span className="text-[11px] text-muted-foreground">
-                    Posted on {shortDate(r.created_at)}
-                  </span>
+
+                  <div className="flex items-center gap-2" onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setEditingRfq(r);
+                      }}
+                      className="h-7 px-2.5 text-xs font-semibold gap-1.5 border-border hover:bg-primary/10 hover:text-primary hover:border-primary/40 cursor-pointer"
+                    >
+                      <Pencil className="size-3" />
+                      <span>Edit</span>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        setDeletingRfq(r);
+                      }}
+                      className="h-7 px-2.5 text-xs font-semibold gap-1.5 border-destructive/30 text-destructive hover:bg-destructive/10 hover:border-destructive/60 cursor-pointer"
+                    >
+                      <Trash2 className="size-3" />
+                      <span>Delete</span>
+                    </Button>
+                  </div>
                 </div>
               </Link>
             );
@@ -408,6 +479,61 @@ function MyNeeds() {
           buyerRfqCount={rfqs.length}
         />
       )}
+
+      {/* Edit Requirement Modal */}
+      <EditRequirementModal
+        open={Boolean(editingRfq)}
+        onOpenChange={(open) => !open && setEditingRfq(null)}
+        rfq={editingRfq}
+        onSuccess={() => {
+          queryClient.invalidateQueries({ queryKey: ["my-needs"] });
+          queryClient.invalidateQueries({ queryKey: ["buyer-requirements"] });
+          queryClient.invalidateQueries({ queryKey: ["overview"] });
+        }}
+      />
+
+      {/* Delete Confirmation Dialog */}
+      <Dialog open={Boolean(deletingRfq)} onOpenChange={(open) => !open && setDeletingRfq(null)}>
+        <DialogContent className="max-w-md p-6">
+          <DialogHeader className="space-y-2 text-left">
+            <div className="size-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
+              <Trash2 className="size-5" />
+            </div>
+            <DialogTitle className="font-display text-lg font-bold">
+              Delete Requirement?
+            </DialogTitle>
+            <DialogDescription className="text-xs sm:text-sm text-muted-foreground">
+              Are you sure you want to delete{" "}
+              <span className="font-semibold text-foreground">
+                "{deletingRfq?.product_title}"
+              </span>
+              ? This will permanently remove this buying requirement and all associated exporter quotations. This action cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex items-center justify-end gap-2 pt-4 border-t border-border mt-4">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={isDeleting}
+              onClick={() => setDeletingRfq(null)}
+              className="cursor-pointer"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={isDeleting}
+              onClick={handleDeleteRfq}
+              className="gap-1.5 font-semibold cursor-pointer"
+            >
+              {isDeleting ? "Deleting..." : "Delete Requirement"}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

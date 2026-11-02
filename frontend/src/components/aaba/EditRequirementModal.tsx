@@ -51,6 +51,8 @@ export function EditRequirementModal({
     destination_port: "",
     delivery_timeline: "Within 30 days",
     target_price: "",
+    quality_specs: "",
+    decision_deadline: "",
   });
   const [customIndustry, setCustomIndustry] = useState("");
   const [saving, setSaving] = useState(false);
@@ -77,6 +79,8 @@ export function EditRequirementModal({
       destination_port: rfq.destination_port || "",
       delivery_timeline: rfq.delivery_timeline || "Within 30 days",
       target_price: rfq.target_price !== null && rfq.target_price !== undefined ? String(rfq.target_price) : "",
+      quality_specs: rfq.quality_specs || "",
+      decision_deadline: rfq.decision_deadline || "",
     });
 
     if (!matchedIndustry && rfq.industry_category) {
@@ -118,6 +122,8 @@ export function EditRequirementModal({
         delivery_timeline: form.delivery_timeline.trim() || "Within 30 days",
         target_price: form.target_price ? Number(form.target_price) : null,
         currency: "USD",
+        quality_specs: form.quality_specs.trim() || null,
+        decision_deadline: form.decision_deadline.trim() || "",
       };
 
       const { error } = await djangoApi
@@ -127,6 +133,7 @@ export function EditRequirementModal({
 
       if (error) throw error;
 
+      await queryClient.invalidateQueries({ queryKey: ["rfq-detail"] });
       await queryClient.invalidateQueries({ queryKey: ["buyer-requirements"] });
       await queryClient.invalidateQueries({ queryKey: ["my-needs"] });
       await queryClient.invalidateQueries({ queryKey: ["overview"] });
@@ -343,6 +350,33 @@ export function EditRequirementModal({
                   </button>
                 ))}
               </div>
+            </div>
+          </div>
+
+          {/* Quality Specs & Decision Deadline */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="edit_req_specs" className="text-xs font-semibold">
+                Quality Specs & Standards
+              </Label>
+              <Input
+                id="edit_req_specs"
+                placeholder="e.g. ISO 9001, Grade A, SGS Inspection"
+                value={form.quality_specs}
+                onChange={(e) => set("quality_specs", e.target.value)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="edit_req_deadline" className="text-xs font-semibold">
+                Decision Deadline
+              </Label>
+              <Input
+                id="edit_req_deadline"
+                placeholder="e.g. 2026-12-15 or Within 2 weeks"
+                value={form.decision_deadline}
+                onChange={(e) => set("decision_deadline", e.target.value)}
+              />
             </div>
           </div>
 

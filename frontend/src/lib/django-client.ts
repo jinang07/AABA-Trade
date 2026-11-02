@@ -32,8 +32,8 @@ export function getCandidateApiBases(): string[] {
       /emulator|sdk_gphone|x86_64|google_sdk/i.test(navigator.userAgent || "");
 
     return isEmulator
-      ? ["http://10.0.2.2:8000/api", "http://192.168.29.57:8000/api"]
-      : ["http://192.168.29.57:8000/api", "http://10.0.2.2:8000/api"];
+      ? ["http://10.0.2.2:8000/api", "http://10.246.70.51:8000/api", "http://192.168.29.57:8000/api"]
+      : ["http://10.246.70.51:8000/api", "http://10.0.2.2:8000/api", "http://192.168.29.57:8000/api"];
   }
 
   if (isNative) {
