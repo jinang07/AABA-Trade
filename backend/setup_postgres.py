@@ -2,6 +2,7 @@ import os
 import sys
 import getpass
 import psycopg2
+from psycopg2 import sql
 from psycopg2.extensions import ISOLATION_LEVEL_AUTOCOMMIT
 import subprocess
 from pathlib import Path
@@ -35,7 +36,7 @@ def setup():
         cur.execute("SELECT 1 FROM pg_database WHERE datname=%s", (db_name,))
         exists = cur.fetchone()
         if not exists:
-            cur.execute(f'CREATE DATABASE "{db_name}"')
+            cur.execute(sql.SQL('CREATE DATABASE {}').format(sql.Identifier(db_name)))
             print(f"-> Database '{db_name}' created successfully!")
         else:
             print(f"-> Database '{db_name}' already exists.")
@@ -47,9 +48,11 @@ def setup():
         return
 
     # Write .env file
+    import secrets
+    secure_key = secrets.token_urlsafe(50)
     env_path = BASE_DIR / ".env"
     env_content = f"""# Django Settings
-DJANGO_SECRET_KEY=django-insecure-aaba-crossborder-trade-platform-key-2026
+DJANGO_SECRET_KEY={secure_key}
 DJANGO_DEBUG=True
 
 # PostgreSQL Database
@@ -61,7 +64,7 @@ DB_PORT={port}
 """
     with open(env_path, "w", encoding="utf-8") as f:
         f.write(env_content)
-    print("-> .env file configured with PostgreSQL credentials!")
+    print("-> .env file configured with PostgreSQL credentials and secure secret key!")
 
     # Run migrations
     print("\n2. Applying migrations to PostgreSQL...")

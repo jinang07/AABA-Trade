@@ -3,12 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { djangoApi } from "@/lib/api";
 import type { Profile } from "@/lib/django-types";
-import {
-  INDUSTRIES,
-  COMMON_EXPORT_PORTS,
-  COMMON_DESTINATION_PORTS,
-  getProfileCompleteness,
-} from "@/lib/aaba";
+import { INDUSTRIES, getProfileCompleteness } from "@/lib/aaba";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -29,17 +24,32 @@ import {
   MessageSquare,
   Globe,
   MapPin,
-  Anchor,
   Layers,
-  Sparkles,
-  ArrowRight,
+  FileCheck2,
+  CreditCard,
+  Award,
+  X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+
+const COMMON_CERTIFICATIONS = [
+  "ISO 9001",
+  "CE",
+  "SASO Saber",
+  "RoHS",
+  "BIS",
+  "US FDA",
+  "BRCGS",
+  "Spices Board",
+  "GMP",
+  "Halal Certified",
+];
 
 interface CompleteProfileModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  profile: Profile;
+  profile?: Profile | null;
+  compulsory?: boolean;
   onSuccess?: () => void;
 }
 
@@ -47,21 +57,26 @@ export function CompleteProfileModal({
   open,
   onOpenChange,
   profile,
+  compulsory = false,
   onSuccess,
 }: CompleteProfileModalProps) {
   const queryClient = useQueryClient();
-  const isSupplier = profile.role === "supplier";
+  const isSupplier = profile?.role === "supplier";
+  const isSubscribed = Boolean(profile?.is_subscribed);
 
   const [companyName, setCompanyName] = useState("");
   const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [gstNumber, setGstNumber] = useState("");
+  const [panNumber, setPanNumber] = useState("");
   const [country, setCountry] = useState("");
   const [city, setCity] = useState("");
   const [about, setAbout] = useState("");
   const [selectedIndustries, setSelectedIndustries] = useState<string[]>([]);
-  const [selectedPorts, setSelectedPorts] = useState<string[]>([]);
-  const [customPort, setCustomPort] = useState("");
+  const [customIndustry, setCustomIndustry] = useState("");
+  const [selectedCertifications, setSelectedCertifications] = useState<string[]>([]);
+  const [customCert, setCustomCert] = useState("");
   const [saving, setSaving] = useState(false);
 
   // Sync state whenever profile changes or modal opens
@@ -71,29 +86,33 @@ export function CompleteProfileModal({
     setContactName(profile.contact_name || "");
     setPhone(profile.phone || "");
     setWhatsapp(profile.whatsapp || "");
+    setGstNumber(profile.gst_number || "");
+    setPanNumber(profile.pan_number || "");
     setCountry(profile.country || "");
     setCity(profile.city || "");
     setAbout(profile.about || "");
     setSelectedIndustries(profile.industry_categories || []);
-    setSelectedPorts(
-      (isSupplier ? profile.export_ports : profile.destination_ports) || [],
-    );
+    setSelectedCertifications(profile.certifications || []);
   }, [profile, isSupplier, open]);
 
   // Live calculation of preview completeness
-  const previewProfile: Profile = {
+  const previewProfile = {
     ...profile,
+    id: profile?.id ?? "",
+    role: profile?.role ?? "supplier",
+    email: profile?.email ?? "",
     company_name: companyName,
     contact_name: contactName,
     phone,
     whatsapp,
+    gst_number: gstNumber,
+    pan_number: panNumber,
     country,
     city,
     about,
     industry_categories: selectedIndustries,
-    export_ports: isSupplier ? selectedPorts : [],
-    destination_ports: !isSupplier ? selectedPorts : [],
-  };
+    certifications: selectedCertifications,
+  } as Profile;
 
   const completeness = getProfileCompleteness(previewProfile);
 
@@ -103,23 +122,32 @@ export function CompleteProfileModal({
     );
   };
 
-  const togglePort = (port: string) => {
-    setSelectedPorts((prev) =>
-      prev.includes(port) ? prev.filter((p) => p !== port) : [...prev, port],
+  const addCustomIndustry = () => {
+    const val = customIndustry.trim();
+    if (!val) return;
+    if (!selectedIndustries.some((i) => i.toLowerCase() === val.toLowerCase())) {
+      setSelectedIndustries((prev) => [...prev, val]);
+    }
+    setCustomIndustry("");
+  };
+
+  const toggleCertification = (cert: string) => {
+    setSelectedCertifications((prev) =>
+      prev.includes(cert) ? prev.filter((c) => c !== cert) : [...prev, cert],
     );
   };
 
-  const addCustomPort = () => {
-    const trimmed = customPort.trim();
-    if (!trimmed) return;
-    if (!selectedPorts.includes(trimmed)) {
-      setSelectedPorts((prev) => [...prev, trimmed]);
+  const addCustomCertification = () => {
+    if (!customCert.trim()) return;
+    if (!selectedCertifications.includes(customCert.trim())) {
+      setSelectedCertifications((prev) => [...prev, customCert.trim()]);
     }
-    setCustomPort("");
+    setCustomCert("");
   };
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!profile) return;
 
     if (!companyName.trim()) {
       toast.error("Please enter your company name.");
@@ -129,24 +157,38 @@ export function CompleteProfileModal({
       toast.error("Please enter the contact person's name.");
       return;
     }
-    if (!phone.trim() && !whatsapp.trim()) {
-      toast.error("Please enter at least one contact number (Phone or WhatsApp).");
+    if (!phone.trim()) {
+      toast.error("Please enter your phone number.");
       return;
     }
+    if (!whatsapp.trim()) {
+      toast.error("Please enter your WhatsApp number (compulsory for direct buyer communication).");
+      return;
+    }
+
+    // For suppliers (and subscribed users), GST and PAN are compulsory for deals
+    if (isSupplier || isSubscribed || compulsory) {
+      if (!gstNumber.trim()) {
+        toast.error("GST number is compulsory for business verification and deal negotiations.");
+        return;
+      }
+      if (!panNumber.trim()) {
+        toast.error("PAN card number is compulsory for verified deals.");
+        return;
+      }
+    }
+
     if (!country.trim() || !city.trim()) {
       toast.error("Please provide both country and city.");
       return;
     }
-    if (selectedIndustries.length === 0) {
-      toast.error("Please select at least one industry category.");
-      return;
+    const finalIndustries = [...selectedIndustries];
+    if (customIndustry.trim() && !finalIndustries.some((i) => i.toLowerCase() === customIndustry.trim().toLowerCase())) {
+      finalIndustries.push(customIndustry.trim());
     }
-    if (selectedPorts.length === 0) {
-      toast.error(
-        isSupplier
-          ? "Please select or enter at least one export port."
-          : "Please select or enter at least one destination port.",
-      );
+
+    if (finalIndustries.length === 0) {
+      toast.error("Please select at least one industry category.");
       return;
     }
     if (!about.trim() || about.trim().length < 10) {
@@ -159,16 +201,20 @@ export function CompleteProfileModal({
       const payload: Record<string, unknown> = {
         company_name: companyName.trim(),
         contact_name: contactName.trim(),
-        phone: phone.trim() || null,
-        whatsapp: whatsapp.trim() || null,
+        phone: phone.trim(),
+        whatsapp: whatsapp.trim(),
+        gst_number: gstNumber.trim(),
+        pan_number: panNumber.trim(),
         country: country.trim(),
         city: city.trim(),
         about: about.trim(),
-        industry_categories: selectedIndustries,
-        ...(isSupplier
-          ? { export_ports: selectedPorts }
-          : { destination_ports: selectedPorts }),
+        industry_categories: finalIndustries,
+        certifications: selectedCertifications,
       };
+
+      if (profile.verification_tier !== "gold") {
+        payload.verification_tier = "verified";
+      }
 
       const { error } = await djangoApi
         .from("profiles")
@@ -178,11 +224,10 @@ export function CompleteProfileModal({
       if (error) throw error;
 
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
-      // Remove any session dismissal so it evaluates cleanly
       sessionStorage.removeItem(`aaba_profile_dismissed_${profile.id}`);
       sessionStorage.removeItem("aaba_just_logged_in");
 
-      toast.success("🎉 Profile completed! Your account is now verified for trade.");
+      toast.success("Profile updated successfully. Your business details have been saved.");
       onOpenChange(false);
       onSuccess?.();
     } catch (err) {
@@ -194,14 +239,23 @@ export function CompleteProfileModal({
   }
 
   function handleDismiss() {
+    if (!profile) return;
+    if (compulsory) {
+      toast.warning("Profile completion with WhatsApp, GST, and PAN is compulsory after purchasing a subscription.");
+      return;
+    }
     sessionStorage.setItem(`aaba_profile_dismissed_${profile.id}`, "true");
     onOpenChange(false);
   }
 
-  const presetPorts = isSupplier ? COMMON_EXPORT_PORTS : COMMON_DESTINATION_PORTS;
-
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
+    <Dialog open={open} onOpenChange={(val) => {
+      if (!val && compulsory) {
+        toast.warning("Please complete your compulsory business details to proceed.");
+        return;
+      }
+      onOpenChange(val);
+    }}>
       <DialogContent className="max-h-[92vh] max-w-2xl overflow-y-auto p-4 sm:p-6 sm:max-h-[90vh]">
         <DialogHeader className="space-y-2 text-left">
           <div className="flex items-center gap-2">
@@ -214,39 +268,36 @@ export function CompleteProfileModal({
               )}
             >
               <Building2 className="h-3.5 w-3.5" />
-              {isSupplier ? "Indian Exporter Account" : "African / Arab Importer Account"}
+              {isSupplier ? "Indian Exporter Verification" : "African / Arab Importer Verification"}
             </span>
-            <span className="text-xs text-muted-foreground font-mono">
-              Action Required
-            </span>
+            {compulsory && (
+              <span className="rounded-full bg-destructive/15 text-destructive border border-destructive/30 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider">
+                Compulsory for Deals
+              </span>
+            )}
           </div>
-
-          <DialogTitle className="font-display text-xl sm:text-2xl font-bold tracking-tight">
-            Complete Your {isSupplier ? "Exporter" : "Importer"} Profile
+          <DialogTitle className="font-display text-xl sm:text-2xl font-bold">
+            {compulsory
+              ? "Complete Your Compulsory Deal Profile"
+              : "Complete Your Trade & Verification Profile"}
           </DialogTitle>
-
           <DialogDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            {isSupplier
-              ? "African & Arab importers require verified contact, port, and product capability details before accepting quotation handshakes."
-              : "Indian exporters require verified contact and destination port details to submit accurate landed FOB / CIF quotes."}
+            Provide your official business identity, contact details, GST & PAN numbers, and certifications to finalize deal handshakes with verified trade partners.
           </DialogDescription>
         </DialogHeader>
 
-        {/* Completeness Meter */}
-        <div className="rounded-xl border border-border bg-secondary/40 p-3.5 sm:p-4 space-y-2.5">
+        {/* Completeness Tracker Card */}
+        <div className="mt-2 rounded-xl border border-border bg-secondary/40 p-3.5 sm:p-4 space-y-2.5">
           <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="flex items-center gap-1.5 text-foreground">
-              <Sparkles className="h-4 w-4 text-saffron" />
-              Profile Completeness
+            <span className="text-foreground flex items-center gap-1.5">
+              <ShieldCheck className="h-4 w-4 text-primary" /> Profile Completeness Score
             </span>
             <span
               className={cn(
-                "font-mono font-bold text-sm",
+                "font-bold font-mono text-xs",
                 completeness.percentage === 100
-                  ? "text-emerald-500"
-                  : completeness.percentage >= 60
-                    ? "text-amber-500"
-                    : "text-rose-500",
+                  ? "text-emerald-600 dark:text-emerald-400"
+                  : "text-amber-500",
               )}
             >
               {completeness.percentage}%
@@ -306,7 +357,6 @@ export function CompleteProfileModal({
                 </Label>
                 <Input
                   id="m_company"
-                  placeholder="e.g. Morbi Ceramics Exports Ltd."
                   value={companyName}
                   onChange={(e) => setCompanyName(e.target.value)}
                   required
@@ -319,7 +369,6 @@ export function CompleteProfileModal({
                 </Label>
                 <Input
                   id="m_contact"
-                  placeholder="e.g. Rajesh Patel / Tariq Al-Sayed"
                   value={contactName}
                   onChange={(e) => setContactName(e.target.value)}
                   required
@@ -332,27 +381,64 @@ export function CompleteProfileModal({
                 </Label>
                 <Input
                   id="m_phone"
-                  placeholder="e.g. +91 98250 12345 or +971 50 1234567"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
+                  required
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label htmlFor="m_whatsapp" className="text-xs font-semibold flex items-center gap-1">
-                  <MessageSquare className="h-3 w-3 text-emerald-500" /> WhatsApp (For RFQ alerts)
+                  <MessageSquare className="h-3 w-3 text-emerald-500" /> WhatsApp Number (For RFQ alerts & handshakes) <span className="text-destructive">*</span>
                 </Label>
                 <Input
                   id="m_whatsapp"
-                  placeholder="e.g. +91 98250 12345"
                   value={whatsapp}
                   onChange={(e) => setWhatsapp(e.target.value)}
+                  required
                 />
               </div>
             </div>
           </div>
 
-          {/* Section 2: Location */}
+          {/* Section 2: Indian Business Compliance & Deal Verification (Compulsory for Deals) */}
+          <div className="space-y-3 pt-1 rounded-xl border border-saffron/40 bg-saffron/5 p-3.5">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
+              <FileCheck2 className="h-3.5 w-3.5 text-saffron" /> Deal Verification & Compliance (Compulsory)
+            </h3>
+
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-1.5">
+                <Label htmlFor="m_gst" className="text-xs font-semibold flex items-center gap-1">
+                  <CreditCard className="h-3 w-3 text-saffron" /> GST Number (15 digits) <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="m_gst"
+                  value={gstNumber}
+                  onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                  required={isSupplier || isSubscribed || compulsory}
+                  className="font-mono uppercase bg-background"
+                />
+                <p className="text-[10px] text-muted-foreground">Required for cross-border export billing & GST refunds.</p>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="m_pan" className="text-xs font-semibold flex items-center gap-1">
+                  <CreditCard className="h-3 w-3 text-saffron" /> PAN Card Number (10 digits) <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="m_pan"
+                  value={panNumber}
+                  onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                  required={isSupplier || isSubscribed || compulsory}
+                  className="font-mono uppercase bg-background"
+                />
+                <p className="text-[10px] text-muted-foreground">Required for bank remittances & ICEGATE verification.</p>
+              </div>
+            </div>
+          </div>
+
+          {/* Section 3: Location */}
           <div className="space-y-3 pt-1">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <MapPin className="h-3.5 w-3.5" /> Headquarters Location
@@ -365,7 +451,6 @@ export function CompleteProfileModal({
                 </Label>
                 <Input
                   id="m_country"
-                  placeholder={isSupplier ? "e.g. India" : "e.g. UAE, Saudi Arabia, Kenya"}
                   value={country}
                   onChange={(e) => setCountry(e.target.value)}
                   required
@@ -378,7 +463,6 @@ export function CompleteProfileModal({
                 </Label>
                 <Input
                   id="m_city"
-                  placeholder={isSupplier ? "e.g. Morbi, Gujarat" : "e.g. Dubai / Riyadh"}
                   value={city}
                   onChange={(e) => setCity(e.target.value)}
                   required
@@ -387,7 +471,7 @@ export function CompleteProfileModal({
             </div>
           </div>
 
-          {/* Section 3: Industry Categories */}
+          {/* Section 4: Industry Categories */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-semibold flex items-center gap-1.5">
@@ -418,73 +502,125 @@ export function CompleteProfileModal({
                   </button>
                 );
               })}
+
+              {/* Display any custom industries as active badges with remove button */}
+              {selectedIndustries
+                .filter((i) => !(INDUSTRIES as readonly string[]).includes(i))
+                .map((customInd) => (
+                  <span
+                    key={customInd}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold border border-primary bg-primary text-primary-foreground shadow-2xs"
+                  >
+                    <Check className="h-3 w-3 inline" />
+                    <span>{customInd}</span>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSelectedIndustries((prev) => prev.filter((i) => i !== customInd))
+                      }
+                      className="ml-1 hover:opacity-80 cursor-pointer"
+                      title="Remove custom industry"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
             </div>
+
+            {(selectedIndustries.includes("Others") || selectedIndustries.some((i) => !(INDUSTRIES as readonly string[]).includes(i))) && (
+              <div className="space-y-1.5 pt-1.5 animate-in fade-in slide-in-from-top-1 duration-200">
+                <Label htmlFor="m_custom_ind" className="text-xs font-semibold">
+                  Specify Custom Industry <span className="text-destructive">*</span>
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="m_custom_ind"
+                    placeholder="e.g. Leather Goods, Solar Panels, Handicrafts..."
+                    value={customIndustry}
+                    onChange={(e) => setCustomIndustry(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addCustomIndustry();
+                      }
+                    }}
+                    className="text-xs h-9 bg-background"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={addCustomIndustry}
+                    className="h-9 text-xs shrink-0 cursor-pointer"
+                  >
+                    Add Industry
+                  </Button>
+                </div>
+                <p className="text-[10px] text-muted-foreground">
+                  Press Enter or click Add Industry to include your industry category for RFQ and product matching.
+                </p>
+              </div>
+            )}
           </div>
 
-          {/* Section 4: Shipping Ports */}
+          {/* Section 5: Certifications (Optional) */}
           <div className="space-y-2 pt-1">
             <div className="flex items-center justify-between">
               <Label className="text-xs font-semibold flex items-center gap-1.5">
-                <Anchor className="h-3.5 w-3.5" />
-                {isSupplier ? "Primary Export Ports" : "Preferred Destination Ports"}{" "}
-                <span className="text-destructive">*</span>
+                <Award className="h-3.5 w-3.5 text-amber-500" /> Trade Certifications (Optional)
               </Label>
               <span className="text-[11px] text-muted-foreground">
-                {selectedPorts.length} selected
+                {selectedCertifications.length} selected
               </span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
-              {presetPorts.map((port) => {
-                const active = selectedPorts.includes(port);
+              {COMMON_CERTIFICATIONS.map((cert) => {
+                const active = selectedCertifications.includes(cert);
                 return (
                   <button
-                    key={port}
+                    key={cert}
                     type="button"
-                    onClick={() => togglePort(port)}
+                    onClick={() => toggleCertification(cert)}
                     className={cn(
                       "rounded-lg px-2.5 py-1 text-xs font-medium transition-all cursor-pointer border shadow-2xs",
                       active
-                        ? isSupplier
-                          ? "border-saffron bg-saffron text-navy-dark font-semibold"
-                          : "border-primary bg-primary text-primary-foreground font-semibold"
+                        ? "border-emerald-600 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-semibold"
                         : "border-border bg-card text-foreground hover:bg-secondary",
                     )}
                   >
                     {active && <Check className="mr-1 inline h-3 w-3" />}
-                    {port}
+                    {cert}
                   </button>
                 );
               })}
             </div>
 
-            {/* Custom port input */}
-            <div className="flex gap-2 pt-1">
+            <div className="flex items-center gap-2 pt-1">
               <Input
-                placeholder="Or type custom port name..."
-                value={customPort}
-                onChange={(e) => setCustomPort(e.target.value)}
+                value={customCert}
+                onChange={(e) => setCustomCert(e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
                     e.preventDefault();
-                    addCustomPort();
+                    addCustomCertification();
                   }
                 }}
-                className="h-8 text-xs"
+                className="text-xs h-8"
               />
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={addCustomPort}
+                onClick={addCustomCertification}
                 className="h-8 text-xs shrink-0 cursor-pointer"
               >
-                Add Port
+                Add
               </Button>
             </div>
           </div>
 
-          {/* Section 5: Company Overview */}
+          {/* Section 6: Company Overview */}
           <div className="space-y-1.5 pt-1">
             <Label htmlFor="m_about" className="text-xs font-semibold flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5" /> Company Profile & Capabilities <span className="text-destructive">*</span>
@@ -492,11 +628,6 @@ export function CompleteProfileModal({
             <Textarea
               id="m_about"
               rows={3}
-              placeholder={
-                isSupplier
-                  ? "Describe your export experience, factory capacities, standard packaging, certifications (e.g. ISO, CE, Saber), and key export markets..."
-                  : "Describe your import business, distribution networks, warehouse capacities, and annual purchasing volume..."
-              }
               value={about}
               onChange={(e) => setAbout(e.target.value)}
               required
@@ -509,14 +640,16 @@ export function CompleteProfileModal({
 
           {/* Actions */}
           <div className="flex flex-col-reverse sm:flex-row items-center justify-end gap-2 pt-3 border-t border-border">
-            <Button
-              type="button"
-              variant="ghost"
-              onClick={handleDismiss}
-              className="w-full sm:w-auto text-xs text-muted-foreground hover:text-foreground cursor-pointer"
-            >
-              Remind Me Later (Next Login)
-            </Button>
+            {!compulsory && (
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={handleDismiss}
+                className="w-full sm:w-auto text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                Remind Me Later
+              </Button>
+            )}
             <Button
               type="submit"
               disabled={saving}

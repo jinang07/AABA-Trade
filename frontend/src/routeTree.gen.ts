@@ -12,17 +12,21 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedKnowledgeRouteImport } from './routes/_authenticated/knowledge'
-import { Route as AuthenticatedOpportunitiesRouteImport } from './routes/_authenticated/opportunities'
+import { Route as PrivacyPolicyRouteImport } from './routes/privacy-policy'
+import { Route as AuthenticatedAdminRouteImport } from './routes/_authenticated/admin'
+import { Route as AuthenticatedNotificationsRouteImport } from './routes/_authenticated/notifications'
 import { Route as AuthenticatedPostRfqRouteImport } from './routes/_authenticated/post-rfq'
 import { Route as AuthenticatedSettingsRouteImport } from './routes/_authenticated/settings'
+import { Route as AuthenticatedTradeDeskRouteImport } from './routes/_authenticated/trade-desk'
 import { Route as AuthenticatedWorkspaceRouteImport } from './routes/_authenticated/workspace'
+import { Route as AuthenticatedKnowledgeIndexRouteImport } from './routes/_authenticated/knowledge/index'
+import { Route as AuthenticatedKnowledgeArticleIdRouteImport } from './routes/_authenticated/knowledge/$articleId'
 import { Route as AuthenticatedLiveRfqsIndexRouteImport } from './routes/_authenticated/live-rfqs/index'
 import { Route as AuthenticatedLiveRfqsRfqIdRouteImport } from './routes/_authenticated/live-rfqs/$rfqId'
 import { Route as AuthenticatedMyNeedsIndexRouteImport } from './routes/_authenticated/my-needs/index'
 import { Route as AuthenticatedMyNeedsRfqIdRouteImport } from './routes/_authenticated/my-needs/$rfqId'
-import { Route as AuthenticatedOrdersIndexRouteImport } from './routes/_authenticated/orders/index'
-import { Route as AuthenticatedOrdersOrderIdRouteImport } from './routes/_authenticated/orders/$orderId'
+import { Route as AuthenticatedOpportunitiesIndexRouteImport } from './routes/_authenticated/opportunities/index'
+import { Route as AuthenticatedOpportunitiesOpportunityIdRouteImport } from './routes/_authenticated/opportunities/$opportunityId'
 import { Route as AuthenticatedSuppliersIndexRouteImport } from './routes/_authenticated/suppliers/index'
 import { Route as AuthenticatedSuppliersSupplierIdRouteImport } from './routes/_authenticated/suppliers/$supplierId'
 
@@ -40,15 +44,20 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedKnowledgeRoute = AuthenticatedKnowledgeRouteImport.update({
-  id: '/knowledge',
-  path: '/knowledge',
+const PrivacyPolicyRoute = PrivacyPolicyRouteImport.update({
+  id: '/privacy-policy',
+  path: '/privacy-policy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRoute = AuthenticatedAdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedOpportunitiesRoute =
-  AuthenticatedOpportunitiesRouteImport.update({
-    id: '/opportunities',
-    path: '/opportunities',
+const AuthenticatedNotificationsRoute =
+  AuthenticatedNotificationsRouteImport.update({
+    id: '/notifications',
+    path: '/notifications',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedPostRfqRoute = AuthenticatedPostRfqRouteImport.update({
@@ -61,11 +70,28 @@ const AuthenticatedSettingsRoute = AuthenticatedSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedTradeDeskRoute = AuthenticatedTradeDeskRouteImport.update({
+  id: '/trade-desk',
+  path: '/trade-desk',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 const AuthenticatedWorkspaceRoute = AuthenticatedWorkspaceRouteImport.update({
   id: '/workspace',
   path: '/workspace',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
+const AuthenticatedKnowledgeIndexRoute =
+  AuthenticatedKnowledgeIndexRouteImport.update({
+    id: '/knowledge/',
+    path: '/knowledge/',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedKnowledgeArticleIdRoute =
+  AuthenticatedKnowledgeArticleIdRouteImport.update({
+    id: '/knowledge/$articleId',
+    path: '/knowledge/$articleId',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 const AuthenticatedLiveRfqsIndexRoute =
   AuthenticatedLiveRfqsIndexRouteImport.update({
     id: '/live-rfqs/',
@@ -90,16 +116,16 @@ const AuthenticatedMyNeedsRfqIdRoute =
     path: '/my-needs/$rfqId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedOrdersIndexRoute =
-  AuthenticatedOrdersIndexRouteImport.update({
-    id: '/orders/',
-    path: '/orders/',
+const AuthenticatedOpportunitiesIndexRoute =
+  AuthenticatedOpportunitiesIndexRouteImport.update({
+    id: '/opportunities/',
+    path: '/opportunities/',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedOrdersOrderIdRoute =
-  AuthenticatedOrdersOrderIdRouteImport.update({
-    id: '/orders/$orderId',
-    path: '/orders/$orderId',
+const AuthenticatedOpportunitiesOpportunityIdRoute =
+  AuthenticatedOpportunitiesOpportunityIdRouteImport.update({
+    id: '/opportunities/$opportunityId',
+    path: '/opportunities/$opportunityId',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedSuppliersIndexRoute =
@@ -118,35 +144,43 @@ const AuthenticatedSuppliersSupplierIdRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/knowledge': typeof AuthenticatedKnowledgeRoute
-  '/opportunities': typeof AuthenticatedOpportunitiesRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
   '/post-rfq': typeof AuthenticatedPostRfqRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/trade-desk': typeof AuthenticatedTradeDeskRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
+  '/knowledge/$articleId': typeof AuthenticatedKnowledgeArticleIdRoute
   '/live-rfqs/$rfqId': typeof AuthenticatedLiveRfqsRfqIdRoute
   '/my-needs/$rfqId': typeof AuthenticatedMyNeedsRfqIdRoute
-  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/opportunities/$opportunityId': typeof AuthenticatedOpportunitiesOpportunityIdRoute
   '/suppliers/$supplierId': typeof AuthenticatedSuppliersSupplierIdRoute
+  '/knowledge/': typeof AuthenticatedKnowledgeIndexRoute
   '/live-rfqs/': typeof AuthenticatedLiveRfqsIndexRoute
   '/my-needs/': typeof AuthenticatedMyNeedsIndexRoute
-  '/orders/': typeof AuthenticatedOrdersIndexRoute
+  '/opportunities/': typeof AuthenticatedOpportunitiesIndexRoute
   '/suppliers/': typeof AuthenticatedSuppliersIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
-  '/knowledge': typeof AuthenticatedKnowledgeRoute
-  '/opportunities': typeof AuthenticatedOpportunitiesRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/admin': typeof AuthenticatedAdminRoute
+  '/notifications': typeof AuthenticatedNotificationsRoute
   '/post-rfq': typeof AuthenticatedPostRfqRoute
   '/settings': typeof AuthenticatedSettingsRoute
+  '/trade-desk': typeof AuthenticatedTradeDeskRoute
   '/workspace': typeof AuthenticatedWorkspaceRoute
+  '/knowledge/$articleId': typeof AuthenticatedKnowledgeArticleIdRoute
   '/live-rfqs/$rfqId': typeof AuthenticatedLiveRfqsRfqIdRoute
   '/my-needs/$rfqId': typeof AuthenticatedMyNeedsRfqIdRoute
-  '/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/opportunities/$opportunityId': typeof AuthenticatedOpportunitiesOpportunityIdRoute
   '/suppliers/$supplierId': typeof AuthenticatedSuppliersSupplierIdRoute
+  '/knowledge': typeof AuthenticatedKnowledgeIndexRoute
   '/live-rfqs': typeof AuthenticatedLiveRfqsIndexRoute
   '/my-needs': typeof AuthenticatedMyNeedsIndexRoute
-  '/orders': typeof AuthenticatedOrdersIndexRoute
+  '/opportunities': typeof AuthenticatedOpportunitiesIndexRoute
   '/suppliers': typeof AuthenticatedSuppliersIndexRoute
 }
 export interface FileRoutesById {
@@ -154,18 +188,22 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
-  '/_authenticated/knowledge': typeof AuthenticatedKnowledgeRoute
-  '/_authenticated/opportunities': typeof AuthenticatedOpportunitiesRoute
+  '/privacy-policy': typeof PrivacyPolicyRoute
+  '/_authenticated/admin': typeof AuthenticatedAdminRoute
+  '/_authenticated/notifications': typeof AuthenticatedNotificationsRoute
   '/_authenticated/post-rfq': typeof AuthenticatedPostRfqRoute
   '/_authenticated/settings': typeof AuthenticatedSettingsRoute
+  '/_authenticated/trade-desk': typeof AuthenticatedTradeDeskRoute
   '/_authenticated/workspace': typeof AuthenticatedWorkspaceRoute
+  '/_authenticated/knowledge/$articleId': typeof AuthenticatedKnowledgeArticleIdRoute
   '/_authenticated/live-rfqs/$rfqId': typeof AuthenticatedLiveRfqsRfqIdRoute
   '/_authenticated/my-needs/$rfqId': typeof AuthenticatedMyNeedsRfqIdRoute
-  '/_authenticated/orders/$orderId': typeof AuthenticatedOrdersOrderIdRoute
+  '/_authenticated/opportunities/$opportunityId': typeof AuthenticatedOpportunitiesOpportunityIdRoute
   '/_authenticated/suppliers/$supplierId': typeof AuthenticatedSuppliersSupplierIdRoute
+  '/_authenticated/knowledge/': typeof AuthenticatedKnowledgeIndexRoute
   '/_authenticated/live-rfqs/': typeof AuthenticatedLiveRfqsIndexRoute
   '/_authenticated/my-needs/': typeof AuthenticatedMyNeedsIndexRoute
-  '/_authenticated/orders/': typeof AuthenticatedOrdersIndexRoute
+  '/_authenticated/opportunities/': typeof AuthenticatedOpportunitiesIndexRoute
   '/_authenticated/suppliers/': typeof AuthenticatedSuppliersIndexRoute
 }
 export interface FileRouteTypes {
@@ -173,53 +211,65 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
-    | '/knowledge'
-    | '/opportunities'
+    | '/privacy-policy'
+    | '/admin'
+    | '/notifications'
     | '/post-rfq'
     | '/settings'
+    | '/trade-desk'
     | '/workspace'
+    | '/knowledge/$articleId'
     | '/live-rfqs/$rfqId'
     | '/my-needs/$rfqId'
-    | '/orders/$orderId'
+    | '/opportunities/$opportunityId'
     | '/suppliers/$supplierId'
+    | '/knowledge/'
     | '/live-rfqs/'
     | '/my-needs/'
-    | '/orders/'
+    | '/opportunities/'
     | '/suppliers/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
-    | '/knowledge'
-    | '/opportunities'
+    | '/privacy-policy'
+    | '/admin'
+    | '/notifications'
     | '/post-rfq'
     | '/settings'
+    | '/trade-desk'
     | '/workspace'
+    | '/knowledge/$articleId'
     | '/live-rfqs/$rfqId'
     | '/my-needs/$rfqId'
-    | '/orders/$orderId'
+    | '/opportunities/$opportunityId'
     | '/suppliers/$supplierId'
+    | '/knowledge'
     | '/live-rfqs'
     | '/my-needs'
-    | '/orders'
+    | '/opportunities'
     | '/suppliers'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
-    | '/_authenticated/knowledge'
-    | '/_authenticated/opportunities'
+    | '/privacy-policy'
+    | '/_authenticated/admin'
+    | '/_authenticated/notifications'
     | '/_authenticated/post-rfq'
     | '/_authenticated/settings'
+    | '/_authenticated/trade-desk'
     | '/_authenticated/workspace'
+    | '/_authenticated/knowledge/$articleId'
     | '/_authenticated/live-rfqs/$rfqId'
     | '/_authenticated/my-needs/$rfqId'
-    | '/_authenticated/orders/$orderId'
+    | '/_authenticated/opportunities/$opportunityId'
     | '/_authenticated/suppliers/$supplierId'
+    | '/_authenticated/knowledge/'
     | '/_authenticated/live-rfqs/'
     | '/_authenticated/my-needs/'
-    | '/_authenticated/orders/'
+    | '/_authenticated/opportunities/'
     | '/_authenticated/suppliers/'
   fileRoutesById: FileRoutesById
 }
@@ -227,6 +277,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  PrivacyPolicyRoute: typeof PrivacyPolicyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -252,18 +303,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/knowledge': {
-      id: '/_authenticated/knowledge'
-      path: '/knowledge'
-      fullPath: '/knowledge'
-      preLoaderRoute: typeof AuthenticatedKnowledgeRouteImport
+    '/privacy-policy': {
+      id: '/privacy-policy'
+      path: '/privacy-policy'
+      fullPath: '/privacy-policy'
+      preLoaderRoute: typeof PrivacyPolicyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/opportunities': {
-      id: '/_authenticated/opportunities'
-      path: '/opportunities'
-      fullPath: '/opportunities'
-      preLoaderRoute: typeof AuthenticatedOpportunitiesRouteImport
+    '/_authenticated/notifications': {
+      id: '/_authenticated/notifications'
+      path: '/notifications'
+      fullPath: '/notifications'
+      preLoaderRoute: typeof AuthenticatedNotificationsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/post-rfq': {
@@ -280,11 +338,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedSettingsRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/trade-desk': {
+      id: '/_authenticated/trade-desk'
+      path: '/trade-desk'
+      fullPath: '/trade-desk'
+      preLoaderRoute: typeof AuthenticatedTradeDeskRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/workspace': {
       id: '/_authenticated/workspace'
       path: '/workspace'
       fullPath: '/workspace'
       preLoaderRoute: typeof AuthenticatedWorkspaceRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/knowledge/': {
+      id: '/_authenticated/knowledge/'
+      path: '/knowledge'
+      fullPath: '/knowledge/'
+      preLoaderRoute: typeof AuthenticatedKnowledgeIndexRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/knowledge/$articleId': {
+      id: '/_authenticated/knowledge/$articleId'
+      path: '/knowledge/$articleId'
+      fullPath: '/knowledge/$articleId'
+      preLoaderRoute: typeof AuthenticatedKnowledgeArticleIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/live-rfqs/': {
@@ -315,18 +394,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedMyNeedsRfqIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/orders/': {
-      id: '/_authenticated/orders/'
-      path: '/orders'
-      fullPath: '/orders/'
-      preLoaderRoute: typeof AuthenticatedOrdersIndexRouteImport
+    '/_authenticated/opportunities/': {
+      id: '/_authenticated/opportunities/'
+      path: '/opportunities'
+      fullPath: '/opportunities/'
+      preLoaderRoute: typeof AuthenticatedOpportunitiesIndexRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/orders/$orderId': {
-      id: '/_authenticated/orders/$orderId'
-      path: '/orders/$orderId'
-      fullPath: '/orders/$orderId'
-      preLoaderRoute: typeof AuthenticatedOrdersOrderIdRouteImport
+    '/_authenticated/opportunities/$opportunityId': {
+      id: '/_authenticated/opportunities/$opportunityId'
+      path: '/opportunities/$opportunityId'
+      fullPath: '/opportunities/$opportunityId'
+      preLoaderRoute: typeof AuthenticatedOpportunitiesOpportunityIdRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/suppliers/': {
@@ -347,34 +426,41 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteRouteChildren {
-  AuthenticatedKnowledgeRoute: typeof AuthenticatedKnowledgeRoute
-  AuthenticatedOpportunitiesRoute: typeof AuthenticatedOpportunitiesRoute
+  AuthenticatedAdminRoute: typeof AuthenticatedAdminRoute
+  AuthenticatedNotificationsRoute: typeof AuthenticatedNotificationsRoute
   AuthenticatedPostRfqRoute: typeof AuthenticatedPostRfqRoute
   AuthenticatedSettingsRoute: typeof AuthenticatedSettingsRoute
+  AuthenticatedTradeDeskRoute: typeof AuthenticatedTradeDeskRoute
   AuthenticatedWorkspaceRoute: typeof AuthenticatedWorkspaceRoute
+  AuthenticatedKnowledgeArticleIdRoute: typeof AuthenticatedKnowledgeArticleIdRoute
   AuthenticatedLiveRfqsRfqIdRoute: typeof AuthenticatedLiveRfqsRfqIdRoute
   AuthenticatedMyNeedsRfqIdRoute: typeof AuthenticatedMyNeedsRfqIdRoute
-  AuthenticatedOrdersOrderIdRoute: typeof AuthenticatedOrdersOrderIdRoute
+  AuthenticatedOpportunitiesOpportunityIdRoute: typeof AuthenticatedOpportunitiesOpportunityIdRoute
   AuthenticatedSuppliersSupplierIdRoute: typeof AuthenticatedSuppliersSupplierIdRoute
+  AuthenticatedKnowledgeIndexRoute: typeof AuthenticatedKnowledgeIndexRoute
   AuthenticatedLiveRfqsIndexRoute: typeof AuthenticatedLiveRfqsIndexRoute
   AuthenticatedMyNeedsIndexRoute: typeof AuthenticatedMyNeedsIndexRoute
-  AuthenticatedOrdersIndexRoute: typeof AuthenticatedOrdersIndexRoute
+  AuthenticatedOpportunitiesIndexRoute: typeof AuthenticatedOpportunitiesIndexRoute
   AuthenticatedSuppliersIndexRoute: typeof AuthenticatedSuppliersIndexRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
-  AuthenticatedKnowledgeRoute: AuthenticatedKnowledgeRoute,
-  AuthenticatedOpportunitiesRoute: AuthenticatedOpportunitiesRoute,
+  AuthenticatedAdminRoute: AuthenticatedAdminRoute,
+  AuthenticatedNotificationsRoute: AuthenticatedNotificationsRoute,
   AuthenticatedPostRfqRoute: AuthenticatedPostRfqRoute,
   AuthenticatedSettingsRoute: AuthenticatedSettingsRoute,
+  AuthenticatedTradeDeskRoute: AuthenticatedTradeDeskRoute,
   AuthenticatedWorkspaceRoute: AuthenticatedWorkspaceRoute,
+  AuthenticatedKnowledgeArticleIdRoute: AuthenticatedKnowledgeArticleIdRoute,
   AuthenticatedLiveRfqsRfqIdRoute: AuthenticatedLiveRfqsRfqIdRoute,
   AuthenticatedMyNeedsRfqIdRoute: AuthenticatedMyNeedsRfqIdRoute,
-  AuthenticatedOrdersOrderIdRoute: AuthenticatedOrdersOrderIdRoute,
+  AuthenticatedOpportunitiesOpportunityIdRoute:
+    AuthenticatedOpportunitiesOpportunityIdRoute,
   AuthenticatedSuppliersSupplierIdRoute: AuthenticatedSuppliersSupplierIdRoute,
+  AuthenticatedKnowledgeIndexRoute: AuthenticatedKnowledgeIndexRoute,
   AuthenticatedLiveRfqsIndexRoute: AuthenticatedLiveRfqsIndexRoute,
   AuthenticatedMyNeedsIndexRoute: AuthenticatedMyNeedsIndexRoute,
-  AuthenticatedOrdersIndexRoute: AuthenticatedOrdersIndexRoute,
+  AuthenticatedOpportunitiesIndexRoute: AuthenticatedOpportunitiesIndexRoute,
   AuthenticatedSuppliersIndexRoute: AuthenticatedSuppliersIndexRoute,
 }
 
@@ -385,6 +471,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  PrivacyPolicyRoute: PrivacyPolicyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

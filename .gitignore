@@ -3,6 +3,8 @@
 .env.*
 !.env.example
 .dev.vars
+*service-account*.json
+*credentials*.json
 
 # Dependencies
 node_modules/
@@ -23,6 +25,18 @@ dist-ssr/
 .wrangler/
 *.local
 
+# Mobile builds & caches
+.gradle/
+build/
+android/app/build/
+android/.gradle/
+*.apk
+!frontend/public/app-debug.apk
+*.aab
+captures/
+.externalNativeBuild
+.cxx/
+
 # Django & SQLite
 *.sqlite3
 *.sqlite3-journal
@@ -38,11 +52,16 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
+# Scratch & temporary dumps
+scratch/
+temp_*
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
 .idea/
 .DS_Store
+Thumbs.db
 *.suo
 *.ntvs*
 *.njsproj

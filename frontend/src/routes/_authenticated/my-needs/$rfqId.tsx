@@ -1,11 +1,52 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { toast } from "sonner";
 import { djangoApi } from "@/lib/api";
 import { useProfile } from "@/lib/auth";
-import { money, shortDate, orderNumber, MILESTONE_TITLES } from "@/lib/aaba";
+import { money, shortDate, getTrustTier } from "@/lib/aaba";
 import { StatusPill, TierBadge } from "@/components/aaba/Brand";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import {
+  ArrowLeft,
+  Phone,
+  MessageCircle,
+  Mail,
+  Building,
+  UserCheck,
+  CheckCircle2,
+  Clock,
+  Sparkles,
+  Copy,
+  ExternalLink,
+  ShieldCheck,
+  AlertCircle,
+  Bot,
+  Handshake,
+  Star,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
+import { LeadQualificationDeskModal } from "@/components/aaba/LeadQualificationDeskModal";
+import { RateSupplierModal } from "@/components/aaba/RateSupplierModal";
+
+function getSafeTelHref(phone: string | null | undefined): string {
+  if (!phone) return "#";
+  const sanitized = phone.replace(/[^0-9+]/g, "");
+  return sanitized ? `tel:${sanitized}` : "#";
+}
+
+function getSafeWhatsAppHref(phone: string | null | undefined): string {
+  if (!phone) return "#";
+  const sanitized = phone.replace(/[^0-9]/g, "");
+  return sanitized ? `https://wa.me/${sanitized}` : "#";
+}
 
 export const Route = createFileRoute("/_authenticated/my-needs/$rfqId")({
   head: () => ({
@@ -27,6 +68,15 @@ function CompareQuotes() {
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const [celebrationQuote, setCelebrationQuote] = useState<any | null>(null);
+  const [tradeDeskOpen, setTradeDeskOpen] = useState(false);
+  const [selectedQuoteForDesk, setSelectedQuoteForDesk] = useState<any | null>(null);
+  const [rateModalOpen, setRateModalOpen] = useState(false);
+  const [rateSupplierTarget, setRateSupplierTarget] = useState<{
+    supplierId: string;
+    supplierName: string;
+    rfqId?: string;
+  } | null>(null);
 
   const { data } = useQuery({
     queryKey: ["rfq-detail", rfqId],
@@ -45,142 +95,557 @@ function CompareQuotes() {
     },
   });
 
-  async function accept(quote: NonNullable<typeof data>["quotes"][number]) {
-    if (!profile || !data?.rfq) return;
+  const rfq = data?.rfq;
+  const quotes = data?.quotes ?? [];
+  const acceptedQuote = quotes.find((q) => q.status === "accepted");
+  const isFulfilled =
+    rfq?.status === "fulfilled" || rfq?.status === "fulfillment" || Boolean(acceptedQuote);
+
+  async function accept(quote: (typeof quotes)[number]) {
+    if (!profile || !rfq) return;
     try {
-      const { data: order, error } = await djangoApi
-        .from("trade_orders")
-        .insert({
-          order_number: orderNumber(),
-          rfq_id: data.rfq.id,
-          quote_id: quote.id,
-          buyer_id: profile.id,
-          supplier_id: quote.supplier_id,
-          product_title: data.rfq.product_title,
-          port_of_loading: quote.port_of_loading,
-          destination_port: data.rfq.destination_port,
-          total_value: quote.total_value ?? quote.unit_price * Number(data.rfq.quantity),
-          currency: quote.currency,
-        })
-        .select()
-        .single();
-      if (error) throw error;
-
-      await djangoApi.from("order_milestones").insert(
-        MILESTONE_TITLES.map((title, i) => ({
-          order_id: order.id,
-          title,
-          sequence: i + 1,
-          completed: i === 0,
-          completed_at: i === 0 ? new Date().toISOString() : null,
-        })),
-      );
-      await djangoApi.from("payment_tracking").insert({
-        order_id: order.id,
-        amount: order.total_value,
-        currency: order.currency,
-        status: "pending",
-      });
+      const now = new Date().toISOString();
       await djangoApi.from("rfq_quotes").update({ status: "accepted" }).eq("id", quote.id);
-      await djangoApi.from("rfq_requests").update({ status: "fulfillment" }).eq("id", data.rfq.id);
+      await djangoApi
+        .from("rfq_requests")
+        .update({
+          status: "fulfilled",
+          fulfilled_at: now,
+          closed_deal_quote_id: quote.id,
+        })
+        .eq("id", rfq.id);
 
-      queryClient.invalidateQueries();
-      toast.success(`Contract awarded — order ${order.order_number}`);
-      navigate({ to: "/orders/$orderId", params: { orderId: order.id } });
+      // Invalidate queries to get refreshed data
+      await queryClient.invalidateQueries();
+
+      // Show celebratory modal with supplier contact details
+      setCelebrationQuote(quote);
+      toast.success("Quote accepted & requirement marked as fulfilled!", {
+        description: `Supplier contact number unmasked: ${quote.supplier?.phone || "Available below"}`,
+      });
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Could not award the contract");
+      toast.error(err instanceof Error ? err.message : "Could not accept quote");
     }
   }
 
-  const rfq = data?.rfq;
+  function copyToClipboard(text: string | null | undefined, label: string) {
+    if (!text) return;
+    navigator.clipboard.writeText(text);
+    toast.success(`${label} copied to clipboard!`);
+  }
+
   if (!rfq) return <p className="text-sm text-muted-foreground">Loading requirement…</p>;
 
   return (
-    <div>
-      <Link to="/my-needs" className="text-sm text-muted-foreground hover:underline">
-        ← My requirements
-      </Link>
-      <div className="surface mt-4 p-6">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div>
-            <h1 className="font-display text-2xl font-bold">{rfq.product_title}</h1>
-            <p className="mt-1 text-sm text-muted-foreground">
+    <div className="w-full max-w-4xl space-y-6 min-w-0">
+      <button
+        type="button"
+        onClick={() => {
+          if (window.history.length > 1) {
+            window.history.back();
+          } else {
+            navigate({ to: "/my-needs" });
+          }
+        }}
+        className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground transition-colors py-1.5 px-3 rounded-lg bg-muted/60 hover:bg-muted cursor-pointer"
+      >
+        <ArrowLeft className="size-3.5" />
+        <span>Back to My Requirements</span>
+      </button>
+
+      {/* Requirement Details Surface */}
+      <div className="surface p-6 min-w-0">
+        <div className="flex flex-wrap items-start justify-between gap-3 min-w-0">
+          <div className="min-w-0 flex-1">
+            <h1 className="font-display text-2xl font-bold break-words">{rfq.product_title}</h1>
+            <p className="mt-1 text-sm text-muted-foreground break-words">
               {rfq.quantity} {rfq.unit} · HS {rfq.hs_code || "—"} · {rfq.incoterm}{" "}
-              {rfq.destination_port} · {rfq.destination_country}
+              {rfq.destination_port ? `${rfq.destination_port} · ` : ""}Delivery:{" "}
+              {rfq.delivery_timeline || "Within 30 days"}
             </p>
           </div>
-          <StatusPill status={rfq.status} />
+          <div className="shrink-0 flex items-center gap-2">
+            <StatusPill status={rfq.status} />
+          </div>
         </div>
-        {rfq.product_description && <p className="mt-4 text-sm">{rfq.product_description}</p>}
-        {rfq.quality_specs && (
-          <p className="mt-2 text-sm text-muted-foreground">Specs: {rfq.quality_specs}</p>
+        {rfq.product_description && (
+          <p className="mt-4 text-sm leading-relaxed break-words whitespace-pre-line">
+            {rfq.product_description}
+          </p>
         )}
-        <p className="mt-4 text-sm text-muted-foreground">
+        {rfq.quality_specs && (
+          <p className="mt-2 text-sm text-muted-foreground leading-relaxed break-words whitespace-pre-line">
+            Specs: {rfq.quality_specs}
+          </p>
+        )}
+        <p className="mt-4 text-sm text-muted-foreground break-words">
           Target {money(rfq.target_price, rfq.currency)} · decision by{" "}
           {shortDate(rfq.decision_deadline)}
         </p>
       </div>
 
-      <h2 className="mt-10 font-display text-xl font-semibold">
-        Quotes received ({data?.quotes.length ?? 0})
-      </h2>
-      <div className="mt-4 grid gap-4 lg:grid-cols-2">
-        {(data?.quotes ?? []).map((q) => (
-          <article key={q.id} className="surface p-5">
-            <div className="flex items-start justify-between gap-3">
+      {/* Requirement Fulfilled & Deal Closed Notice (Visible when fulfilled) */}
+      {isFulfilled && (
+        <div className="rounded-2xl border-2 border-emerald-500/40 bg-gradient-to-br from-emerald-500/10 via-card to-card p-5 sm:p-6 shadow-md space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5">
+              <span className="flex size-9 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-600 dark:text-emerald-400">
+                <CheckCircle2 className="size-5" />
+              </span>
               <div>
-                <p className="font-display font-semibold">{q.supplier?.company_name}</p>
+                <h2 className="font-display text-lg font-bold text-foreground">
+                  Requirement Marked as Fulfilled · Deal Closed!
+                </h2>
                 <p className="text-xs text-muted-foreground">
-                  {q.supplier?.city}, {q.supplier?.country}
+                  Contract awarded to{" "}
+                  <span className="font-semibold text-foreground">
+                    {acceptedQuote?.supplier?.company_name ||
+                      rfq.closed_deal_info?.supplier_company_name ||
+                      "winning exporter"}
+                  </span>
                 </p>
               </div>
-              <TierBadge tier={q.supplier?.verification_tier ?? "basic"} />
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <p className="text-muted-foreground">Unit price</p>
-                <p className="font-display text-lg font-bold">
-                  {money(q.unit_price, q.currency)} {q.price_incoterm}
-                </p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Total value</p>
-                <p className="font-semibold">{money(q.total_value, q.currency)}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Port of loading</p>
-                <p className="font-semibold">{q.port_of_loading ?? "—"}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Production</p>
-                <p className="font-semibold">{q.production_days ?? "—"} days</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Sample</p>
-                <p className="font-semibold capitalize">{q.sample_offer}</p>
-              </div>
-              <div>
-                <p className="text-muted-foreground">Status</p>
-                <StatusPill status={q.status} />
-              </div>
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                <Sparkles className="size-3.5" /> Deal Closed at{" "}
+                {money(
+                  acceptedQuote?.unit_price ?? rfq.closed_deal_info?.unit_price,
+                  acceptedQuote?.currency ?? rfq.closed_deal_info?.currency,
+                )}{" "}
+                {acceptedQuote?.price_incoterm ?? rfq.closed_deal_info?.price_incoterm}
+              </span>
             </div>
-            {q.notes && <p className="mt-4 text-sm text-muted-foreground">{q.notes}</p>}
-            <div className="mt-5 flex gap-2">
-              <Button onClick={() => accept(q)} disabled={q.status === "accepted"}>
-                {q.status === "accepted" ? "Awarded" : "Accept & create order"}
-              </Button>
-              <Button asChild variant="secondary">
-                <Link to="/suppliers/$supplierId" params={{ supplierId: q.supplier_id }}>
-                  View exporter
-                </Link>
-              </Button>
+          </div>
+
+          <div className="rounded-xl border border-border/80 bg-background/80 p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-2 text-muted-foreground">
+              <Clock className="size-4 text-amber-500 shrink-0" />
+              <span>
+                <b>Marketplace 2-Day Policy:</b> This closed requirement remains visible with the
+                closing deal quote to all suppliers for 2 days to maintain market transparency, and
+                will be automatically removed afterwards.
+              </span>
             </div>
-          </article>
-        ))}
-        {data?.quotes.length === 0 && (
-          <p className="text-sm text-muted-foreground">No quotes yet — exporters are reviewing.</p>
-        )}
+            {rfq.removal_countdown && (
+              <span className="font-bold text-amber-600 dark:text-amber-400 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full whitespace-nowrap">
+                {rfq.removal_countdown.formatted}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Quotes Section */}
+      <div className="space-y-4 min-w-0">
+        <div className="flex items-center justify-between">
+          <h2 className="font-display text-xl font-semibold">
+            Quotes received ({quotes.length})
+          </h2>
+          {isFulfilled && (
+            <span className="text-xs font-medium text-emerald-600 dark:text-emerald-400">
+              ✓ Deal closed with supplier below
+            </span>
+          )}
+        </div>
+
+        <div className="grid gap-4 lg:grid-cols-2 min-w-0">
+          {quotes.map((q) => {
+            const isWinner = q.status === "accepted";
+            const supplier = q.supplier;
+
+            return (
+              <article
+                key={q.id}
+                className={cn(
+                  "surface p-5 flex flex-col justify-between min-w-0 overflow-hidden transition-all",
+                  isWinner &&
+                    "border-2 border-emerald-500/60 bg-gradient-to-br from-emerald-500/[0.04] via-card to-card ring-1 ring-emerald-500/20 shadow-md",
+                  !isWinner && isFulfilled && "opacity-60 bg-muted/20 border-border/60",
+                )}
+              >
+                <div className="min-w-0">
+                  {/* Top Bar on Quote Card */}
+                  <div className="flex items-start justify-between gap-3 min-w-0">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <p className="font-display font-semibold break-words">
+                          {supplier?.company_name}
+                        </p>
+                        {isWinner && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                            <CheckCircle2 className="size-3" /> Awarded Deal
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-xs text-muted-foreground break-words mt-0.5">
+                        {supplier?.city}, {supplier?.country}
+                      </p>
+                    </div>
+                    <div className="shrink-0">
+                      <TierBadge tier={getTrustTier(supplier)} />
+                    </div>
+                  </div>
+
+                  {/* Pricing and Terms Grid */}
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm min-w-0">
+                    <div className="min-w-0">
+                      <p className="text-muted-foreground text-xs">Unit price</p>
+                      <p
+                        className={cn(
+                          "font-display text-base sm:text-lg font-bold break-words",
+                          isWinner ? "text-emerald-600 dark:text-emerald-400" : "text-foreground",
+                        )}
+                      >
+                        {money(q.unit_price, q.currency)} {q.price_incoterm}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-muted-foreground text-xs">Total value</p>
+                      <p className="font-semibold break-words">
+                        {money(
+                          q.unit_price && rfq?.quantity
+                            ? Number(q.unit_price) * Number(rfq.quantity)
+                            : q.total_value,
+                          q.currency
+                        )}
+                      </p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-muted-foreground text-xs">Port of loading</p>
+                      <p className="font-semibold break-words">{q.port_of_loading ?? "—"}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-muted-foreground text-xs">Production</p>
+                      <p className="font-semibold break-words">{q.production_days ?? "—"} days</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-muted-foreground text-xs">Sample</p>
+                      <p className="font-semibold capitalize break-words">{q.sample_offer}</p>
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-muted-foreground text-xs">Status</p>
+                      <StatusPill status={q.status} />
+                    </div>
+                  </div>
+
+                  {q.notes && (
+                    <p className="mt-3 text-xs text-muted-foreground leading-relaxed break-words whitespace-pre-line border-t border-border/40 pt-2">
+                      Note: {q.notes}
+                    </p>
+                  )}
+
+                  {/* WINNING SUPPLIER CONTACT DETAILS - Displayed directly to Buyer */}
+                  {isWinner && (
+                    <div className="mt-5 rounded-xl border-2 border-emerald-500/30 bg-emerald-500/[0.06] p-4 space-y-3">
+                      <div className="flex items-center justify-between">
+                        <span className="flex items-center gap-1.5 text-xs font-bold text-emerald-800 dark:text-emerald-300 uppercase tracking-wide">
+                          <UserCheck className="size-4 text-emerald-600 dark:text-emerald-400" />
+                          Supplier Contact Information
+                        </span>
+                        <span className="text-[10px] font-semibold text-emerald-600 bg-emerald-500/15 px-2 py-0.5 rounded-full">
+                          Contact Unmasked
+                        </span>
+                      </div>
+
+                      <div className="grid gap-2.5 sm:grid-cols-2 text-xs">
+                        {/* Contact Person */}
+                        <div className="rounded-lg bg-background/80 border border-border/60 p-2.5">
+                          <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                            <UserCheck className="size-3 text-muted-foreground" /> Contact Person
+                          </p>
+                          <p className="font-semibold text-foreground text-sm mt-0.5 truncate">
+                            {supplier?.contact_name || "Authorized Representative"}
+                          </p>
+                        </div>
+
+                        {/* Phone Number */}
+                        <div className="rounded-lg bg-background/80 border border-border/60 p-2.5">
+                          <div className="flex items-center justify-between">
+                            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                              <Phone className="size-3 text-emerald-600" /> Phone Number
+                            </p>
+                            {supplier?.phone && (
+                              <button
+                                type="button"
+                                onClick={() => copyToClipboard(supplier.phone, "Phone number")}
+                                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                                title="Copy phone"
+                              >
+                                <Copy className="size-3" />
+                              </button>
+                            )}
+                          </div>
+                          <p className="font-bold text-foreground text-sm mt-0.5 truncate">
+                            {supplier?.phone || "Phone not provided"}
+                          </p>
+                        </div>
+
+                        {/* WhatsApp Number */}
+                        <div className="rounded-lg bg-background/80 border border-border/60 p-2.5">
+                          <div className="flex items-center justify-between">
+                            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                              <MessageCircle className="size-3 text-emerald-500" /> WhatsApp Direct
+                            </p>
+                            {supplier?.whatsapp && (
+                              <button
+                                type="button"
+                                onClick={() => copyToClipboard(supplier.whatsapp, "WhatsApp number")}
+                                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                                title="Copy WhatsApp"
+                              >
+                                <Copy className="size-3" />
+                              </button>
+                            )}
+                          </div>
+                          <p className="font-bold text-foreground text-sm mt-0.5 truncate">
+                            {supplier?.whatsapp || supplier?.phone || "WhatsApp not provided"}
+                          </p>
+                        </div>
+
+                        {/* Email Address */}
+                        <div className="rounded-lg bg-background/80 border border-border/60 p-2.5">
+                          <div className="flex items-center justify-between">
+                            <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                              <Mail className="size-3 text-primary" /> Official Email
+                            </p>
+                            {supplier?.email && (
+                              <button
+                                type="button"
+                                onClick={() => copyToClipboard(supplier.email, "Email")}
+                                className="text-muted-foreground hover:text-foreground cursor-pointer"
+                                title="Copy Email"
+                              >
+                                <Copy className="size-3" />
+                              </button>
+                            )}
+                          </div>
+                          <p className="font-semibold text-foreground text-sm mt-0.5 truncate">
+                            {supplier?.email || "Email not provided"}
+                          </p>
+                        </div>
+                      </div>
+
+                      {/* Direct Action Buttons: Call, WhatsApp, Email */}
+                      <div className="flex flex-wrap gap-2 pt-1">
+                        {supplier?.phone && (
+                          <Button asChild size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white text-xs h-8">
+                            <a href={`tel:${supplier.phone.replace(/[^0-9+]/g, "")}`}>
+                              <Phone className="mr-1.5 size-3.5" /> Call Supplier
+                            </a>
+                          </Button>
+                        )}
+                        {(supplier?.whatsapp || supplier?.phone) && (
+                          <Button asChild size="sm" variant="outline" className="border-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs h-8">
+                            <a
+                              href={`https://wa.me/${((supplier?.whatsapp || supplier?.phone) ?? "").replace(/[^0-9]/g, "")}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              <MessageCircle className="mr-1.5 size-3.5 text-emerald-500" /> WhatsApp
+                            </a>
+                          </Button>
+                        )}
+                        {supplier?.email && (
+                          <Button asChild size="sm" variant="secondary" className="text-xs h-8">
+                            <a href={`mailto:${supplier.email}`}>
+                              <Mail className="mr-1.5 size-3.5" /> Send Email
+                            </a>
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                {/* Footer Buttons */}
+                <div className="mt-5 flex flex-wrap gap-2 pt-3 border-t border-border/40 min-w-0">
+                  {isWinner ? (
+                    <Button disabled className="bg-emerald-600 text-white shrink-0">
+                      ✓ Deal Awarded
+                    </Button>
+                  ) : isFulfilled ? (
+                    <Button disabled variant="outline" className="shrink-0 opacity-70">
+                      Deal Closed (Other Supplier)
+                    </Button>
+                  ) : (
+                    <Button onClick={() => accept(q)} className="shrink-0">
+                      Accept quote
+                    </Button>
+                  )}
+                  <Button
+                    variant="outline"
+                    className="border-primary/40 text-primary hover:bg-primary/10 shrink-0 font-medium"
+                    onClick={() => {
+                      setSelectedQuoteForDesk(q);
+                      setTradeDeskOpen(true);
+                    }}
+                  >
+                    <Bot className="size-4 mr-1.5 text-primary" /> Trade Desk & Negotiation
+                  </Button>
+                  <Button asChild variant="secondary" className="shrink-0">
+                    <Link to="/suppliers/$supplierId" params={{ supplierId: q.supplier_id }}>
+                      View exporter profile
+                    </Link>
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+
+          {quotes.length === 0 && (
+            <p className="text-sm text-muted-foreground">
+              No quotes yet — exporters are reviewing your requirement.
+            </p>
+          )}
+        </div>
       </div>
+
+      {/* Celebratory Dialog upon Accepting Quote */}
+      <Dialog
+        open={Boolean(celebrationQuote)}
+        onOpenChange={(open) => !open && setCelebrationQuote(null)}
+      >
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <div className="mx-auto flex size-12 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-600 mb-2">
+              <CheckCircle2 className="size-6" />
+            </div>
+            <DialogTitle className="text-center font-display text-xl font-bold">
+              Quote Accepted & Deal Closed!
+            </DialogTitle>
+            <DialogDescription className="text-center text-xs">
+              This requirement has been marked as <b>Fulfilled</b>. Here is the supplier's contact
+              information to coordinate delivery and contract signing.
+            </DialogDescription>
+          </DialogHeader>
+
+          {celebrationQuote && (
+            <div className="space-y-4 pt-2">
+              <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/[0.08] p-4 text-center">
+                <p className="font-display font-bold text-base text-foreground">
+                  {celebrationQuote.supplier?.company_name}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {celebrationQuote.supplier?.contact_name || "Authorized Representative"} ·{" "}
+                  {celebrationQuote.supplier?.city}, {celebrationQuote.supplier?.country}
+                </p>
+                <div className="mt-2 text-sm font-bold text-emerald-700 dark:text-emerald-300">
+                  {money(celebrationQuote.unit_price, celebrationQuote.currency)}{" "}
+                  {celebrationQuote.price_incoterm}
+                </div>
+              </div>
+
+              {/* Direct Contact Details */}
+              <div className="space-y-2 rounded-xl border border-border bg-muted/40 p-3.5 text-xs">
+                <div className="flex items-center justify-between py-1 border-b border-border/50">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <Phone className="size-3.5 text-emerald-600" /> Phone:
+                  </span>
+                  <span className="font-bold text-foreground">
+                    {celebrationQuote.supplier?.phone || "Not provided"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1 border-b border-border/50">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <MessageCircle className="size-3.5 text-emerald-500" /> WhatsApp:
+                  </span>
+                  <span className="font-bold text-foreground">
+                    {celebrationQuote.supplier?.whatsapp ||
+                      celebrationQuote.supplier?.phone ||
+                      "Not provided"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between py-1">
+                  <span className="text-muted-foreground flex items-center gap-1.5">
+                    <Mail className="size-3.5 text-primary" /> Email:
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {celebrationQuote.supplier?.email || "Not provided"}
+                  </span>
+                </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col gap-2 pt-1">
+                <Button
+                  className="w-full bg-amber-600 hover:bg-amber-700 text-white font-semibold text-xs h-9 gap-1.5 shadow-sm cursor-pointer"
+                  onClick={() => {
+                    const sId = celebrationQuote.supplier?.id || celebrationQuote.supplier_id;
+                    const sName = celebrationQuote.supplier?.company_name || "Exporter";
+                    setCelebrationQuote(null);
+                    if (sId) {
+                      setRateSupplierTarget({ supplierId: sId, supplierName: sName, rfqId: rfq.id });
+                      setRateModalOpen(true);
+                    }
+                  }}
+                >
+                  <Star className="size-3.5 fill-current" />
+                  <span>Rate Exporter & Award Trust Stars</span>
+                </Button>
+
+                <div className="flex flex-wrap gap-2">
+                  {celebrationQuote.supplier?.phone && (
+                    <Button asChild className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white text-xs">
+                      <a href={getSafeTelHref(celebrationQuote.supplier.phone)}>
+                        <Phone className="mr-1.5 size-3.5" /> Call Supplier
+                      </a>
+                    </Button>
+                  )}
+                  {(celebrationQuote.supplier?.whatsapp || celebrationQuote.supplier?.phone) && (
+                    <Button asChild variant="outline" className="flex-1 border-emerald-600 text-emerald-700 dark:text-emerald-300 hover:bg-emerald-500/10 text-xs">
+                      <a
+                        href={getSafeWhatsAppHref(celebrationQuote.supplier.whatsapp || celebrationQuote.supplier.phone)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <MessageCircle className="mr-1.5 size-3.5 text-emerald-500" /> WhatsApp
+                      </a>
+                    </Button>
+                  )}
+                </div>
+
+                <Button
+                  variant="ghost"
+                  className="w-full text-xs h-8 text-muted-foreground"
+                  onClick={() => setCelebrationQuote(null)}
+                >
+                  Close
+                </Button>
+              </div>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Automated Lead Qualification Desk */}
+      {selectedQuoteForDesk && rfq && (
+        <LeadQualificationDeskModal
+          open={tradeDeskOpen}
+          onOpenChange={setTradeDeskOpen}
+          rfqId={rfq.id}
+          supplierId={selectedQuoteForDesk.supplier_id || selectedQuoteForDesk.supplier?.id}
+          quoteId={selectedQuoteForDesk.id}
+          rfqTitle={rfq.product_title}
+          onDealFinalized={() => {
+            queryClient.invalidateQueries();
+          }}
+        />
+      )}
+
+      {/* Rate Exporter Modal */}
+      {rateSupplierTarget && (
+        <RateSupplierModal
+          open={rateModalOpen}
+          onOpenChange={setRateModalOpen}
+          supplierId={rateSupplierTarget.supplierId}
+          supplierName={rateSupplierTarget.supplierName}
+          rfqId={rateSupplierTarget.rfqId}
+          onSuccess={() => {
+            queryClient.invalidateQueries();
+          }}
+        />
+      )}
     </div>
   );
 }

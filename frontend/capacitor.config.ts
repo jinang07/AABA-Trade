@@ -3,11 +3,15 @@ import type { CapacitorConfig } from "@capacitor/cli";
 const config: CapacitorConfig = {
   appId: "com.aaba.trade",
   appName: "AABA Trade",
-  webDir: ".output/public",
+  webDir: "dist",
   server: {
-    androidScheme: "https",
+    androidScheme: "http",
+    cleartext: true,
   },
   plugins: {
+    CapacitorHttp: {
+      enabled: true,
+    },
     SplashScreen: {
       launchShowDuration: 2000,
       launchAutoHide: true,
@@ -19,6 +23,7 @@ const config: CapacitorConfig = {
     StatusBar: {
       style: "DARK",
       backgroundColor: "#061834",
+      overlaysWebView: false,
     },
     Keyboard: {
       resize: "body",

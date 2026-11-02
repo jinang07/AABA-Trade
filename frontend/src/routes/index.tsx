@@ -1,8 +1,16 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, redirect } from "@tanstack/react-router";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { BrandLockup } from "@/components/aaba/Brand";
+import { djangoApi } from "@/lib/api";
 
 export const Route = createFileRoute("/")({
+  beforeLoad: async () => {
+    const { data } = await djangoApi.auth.getUser();
+    if (data?.user) {
+      throw redirect({ to: "/workspace" });
+    }
+  },
   head: () => ({
     meta: [
       { title: "AABA — Cross-border B2B trade, India · Africa · Arab world" },
@@ -24,28 +32,44 @@ export const Route = createFileRoute("/")({
 
 const pillars = [
   {
-    title: "Masked demand generation",
-    body: "Buyers post verified RFQs with HS codes, specs and ports. Exporter identity stays masked until a quote is shortlisted.",
+    title: "Your Gateway to Global Trade",
+    body: "Afro Arab connects businesses across India, Africa and the Arab world, helping them explore international markets and build valuable trade relationships.",
   },
   {
-    title: "Competitive FOB / CIF quoting",
-    body: "Side-by-side quote comparison with landed value, production days and sample terms — no spreadsheet chasing.",
+    title: "Connecting Buyers & Sellers",
+    body: "Discover buyer requirements, showcase your products and connect with relevant business opportunities through a dedicated international trade platform.",
   },
   {
-    title: "5-stage shipment tracking",
-    body: "Contract, production, inspection, on board, port clearance. Every milestone timestamped for both parties.",
+    title: "Discover Global Trade Opportunities",
+    body: "Explore market insights, export knowledge and international business opportunities to identify new markets and expand your business beyond borders.",
   },
   {
-    title: "Document vault & compliance",
-    body: "Proforma, COO, B/L and SGS reports in one place, with SASO Saber, CEPA and ICEGATE e-BRC guidance built in.",
+    title: "Your Trade Journey, Supported",
+    body: "From business introductions to export documentation, document legalisation and visa invitation assistance, Afro Arab helps you navigate the practical steps of international trade.",
   },
 ];
 
 function Gateway() {
+  const navigate = useNavigate();
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const token = localStorage.getItem("aaba_django_token") || localStorage.getItem("aaba_auth_token");
+      if (token) {
+        navigate({ to: "/workspace", replace: true });
+      }
+    }
+  }, [navigate]);
+
   return (
-    <div className="min-h-screen bg-background">
-      <header className="hero-navy">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+    <div className="min-h-screen bg-background page-enter-smooth">
+      <header
+        className="hero-navy"
+        style={{
+          paddingTop: "calc(env(safe-area-inset-top, 0px) + 0.75rem)",
+        }}
+      >
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-4 sm:px-6 py-3.5 sm:py-5">
           <BrandLockup light />
           <div className="flex items-center gap-2">
             <Button asChild variant="ghost" className="text-navy-foreground hover:bg-white/10">
@@ -137,11 +161,21 @@ function Gateway() {
       </main>
 
       <footer className="border-t border-border bg-card">
-        <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-8 text-sm text-muted-foreground">
-          <BrandLockup />
-          <p className="mt-3">
-            Empowering cross-border B2B trade between India, Africa and the Arab world.
-          </p>
+        <div className="mx-auto flex max-w-6xl flex-col sm:flex-row items-start sm:items-center justify-between gap-4 px-6 py-8 text-sm text-muted-foreground">
+          <div>
+            <BrandLockup />
+            <p className="mt-2 text-xs text-muted-foreground">
+              Empowering cross-border B2B trade between India, Africa and the Arab world.
+            </p>
+          </div>
+          <div className="flex items-center gap-6 text-xs">
+            <Link to="/privacy-policy" className="hover:text-foreground transition-colors underline underline-offset-4">
+              Privacy Policy
+            </Link>
+            <Link to="/auth" search={{ mode: "signin" }} className="hover:text-foreground transition-colors">
+              Sign in
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

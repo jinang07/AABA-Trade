@@ -11,6 +11,7 @@ export function useCurrentUser() {
       const { data } = await djangoApi.auth.getUser();
       return data.user ?? null;
     },
+    staleTime: 1000 * 60 * 2,
   });
 }
 
@@ -20,13 +21,37 @@ export function useProfile() {
     queryFn: async (): Promise<Profile | null> => {
       const { data: auth } = await djangoApi.auth.getUser();
       if (!auth.user) return null;
-      const { data, error } = await djangoApi
-        .from("profiles")
-        .select("*")
-        .eq("user_id", auth.user.id)
-        .maybeSingle();
-      if (error) throw error;
-      return data;
+
+      // 1. Fetch live profile from Django backend
+      try {
+        const { data, error } = await djangoApi
+          .from("profiles")
+          .select("*")
+          .eq("user_id", auth.user.id)
+          .maybeSingle();
+
+        if (data && !error) {
+          if (typeof window !== "undefined") {
+            localStorage.setItem("aaba_django_profile", JSON.stringify(data));
+          }
+          return data;
+        }
+      } catch {
+        // Fall through to offline cache
+      }
+
+      // 2. Fallback to cached profile if server unreachable
+      const cached = typeof window !== "undefined" ? localStorage.getItem("aaba_django_profile") : null;
+      if (cached) {
+        try {
+          return JSON.parse(cached) as Profile;
+        } catch {
+          // ignore
+        }
+      }
+
+      return null;
     },
+    staleTime: 1000 * 30,
   });
 }

@@ -10,6 +10,13 @@ export const INDUSTRIES = [
   "Steel",
   "Chemicals",
   "Food & Beverage",
+  "Electronics",
+  "Telecom",
+  "Engineering & Machinery",
+  "Pharmaceuticals",
+  "Minerals & Metals",
+  "Plastics & Polymers",
+  "Others",
 ] as const;
 export const SAMPLE_OFFERS = ["free", "paid", "digital", "none"] as const;
 
@@ -48,11 +55,13 @@ export const PAYMENT_STATUSES = [
   "completed",
 ];
 
-export function money(value: number | null | undefined, currency = "USD") {
+export function money(value: number | null | undefined, currency?: string | null) {
   if (value === null || value === undefined) return "—";
-  return new Intl.NumberFormat("en-US", {
+  const curr = currency || "USD";
+  const locale = curr === "USD" ? "en-US" : "en-IN";
+  return new Intl.NumberFormat(locale, {
     style: "currency",
-    currency,
+    currency: curr,
     maximumFractionDigits: value >= 1000 ? 0 : 2,
   }).format(value);
 }
@@ -72,6 +81,36 @@ export function daysLeft(deadline: string | null | undefined) {
   return diff;
 }
 
+export function timeAgo(value: string | null | undefined): string {
+  if (!value) return "recently";
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return "recently";
+  const now = new Date();
+  const diffInSeconds = Math.max(0, Math.floor((now.getTime() - date.getTime()) / 1000));
+
+  if (diffInSeconds < 60) {
+    return "just now";
+  }
+  const diffInMinutes = Math.floor(diffInSeconds / 60);
+  if (diffInMinutes < 60) {
+    return `${diffInMinutes} ${diffInMinutes === 1 ? "min" : "mins"} ago`;
+  }
+  const diffInHours = Math.floor(diffInMinutes / 60);
+  if (diffInHours < 24) {
+    return `${diffInHours} ${diffInHours === 1 ? "hour" : "hours"} ago`;
+  }
+  const diffInDays = Math.floor(diffInHours / 24);
+  if (diffInDays < 30) {
+    return `${diffInDays} ${diffInDays === 1 ? "day" : "days"} ago`;
+  }
+  const diffInMonths = Math.floor(diffInDays / 30);
+  if (diffInMonths < 12) {
+    return `${diffInMonths} ${diffInMonths === 1 ? "month" : "months"} ago`;
+  }
+  const diffInYears = Math.floor(diffInMonths / 12);
+  return `${diffInYears} ${diffInYears === 1 ? "year" : "years"} ago`;
+}
+
 export function stageLabel(key: string) {
   return ORDER_STAGES.find((s) => s.key === key)?.label ?? key;
 }
@@ -82,9 +121,47 @@ export function stageIndex(key: string) {
 }
 
 export function tierLabel(tier: string) {
-  if (tier === "gold") return "Gold Shield Verified";
-  if (tier === "verified") return "Verified Exporter";
+  if (tier === "gold") return "Gold Shield";
+  if (tier === "verified") return "Verified";
   return "Basic Member";
+}
+
+export function getTrustTier(
+  profile: (Partial<Profile> & { total_rfqs_count?: number }) | null | undefined,
+  rfqCount?: number,
+): "gold" | "verified" | "basic" {
+  if (!profile) return "basic";
+
+  const isSupplier = profile.role === "supplier";
+  const isSubscribed = Boolean(profile.is_subscribed);
+
+  if (isSupplier) {
+    const isPro = isSubscribed && profile.subscription_plan && !["free", "single"].includes(profile.subscription_plan);
+    if (isPro || (profile.verification_tier === "gold" && profile.subscription_plan && !["free", "single"].includes(profile.subscription_plan))) {
+      return "gold";
+    }
+    const completeness = getProfileCompleteness(profile as Profile);
+    if (completeness.isComplete || profile.verification_tier === "verified") {
+      return "verified";
+    }
+    return "basic";
+  }
+
+  // Buyer logic:
+  // Profile completed (or basic info present) + added 3 RFQs (past or live) -> Gold Shield
+  // Profile completed / active but < 3 RFQs -> Verified
+  const totalRfqs = rfqCount ?? profile.total_rfqs_count ?? 0;
+  const completeness = getProfileCompleteness(profile as Profile);
+
+  if (totalRfqs >= 3) {
+    return "gold";
+  }
+
+  if (completeness.isComplete || profile.verification_tier === "verified" || profile.verification_tier === "gold") {
+    return "verified";
+  }
+
+  return (profile.verification_tier as "gold" | "verified" | "basic") || "basic";
 }
 
 export function orderNumber() {
@@ -151,6 +228,7 @@ export function getProfileCompleteness(profile: Profile | null | undefined): Pro
   }
 
   const isSupplier = profile.role === "supplier";
+  const isSubscribed = Boolean(profile.is_subscribed);
 
   const checks = [
     {
@@ -165,8 +243,13 @@ export function getProfileCompleteness(profile: Profile | null | undefined): Pro
     },
     {
       key: "phone",
-      label: "Phone / WhatsApp Number",
-      valid: Boolean(profile.phone?.trim() || profile.whatsapp?.trim()),
+      label: "Phone Number",
+      valid: Boolean(profile.phone?.trim()),
+    },
+    {
+      key: "whatsapp",
+      label: "WhatsApp Number",
+      valid: Boolean(profile.whatsapp?.trim()),
     },
     {
       key: "country",
@@ -188,14 +271,23 @@ export function getProfileCompleteness(profile: Profile | null | undefined): Pro
       label: "Industry Categories",
       valid: Boolean(profile.industry_categories && profile.industry_categories.length > 0),
     },
-    {
-      key: isSupplier ? "export_ports" : "destination_ports",
-      label: isSupplier ? "Export Ports (Exit Ports)" : "Destination Ports (Discharge Ports)",
-      valid: isSupplier
-        ? Boolean(profile.export_ports && profile.export_ports.length > 0)
-        : Boolean(profile.destination_ports && profile.destination_ports.length > 0),
-    },
   ];
+
+  // For suppliers/exporters, GST and PAN are compulsory for quoting & cross-border verification
+  if (isSupplier) {
+    checks.push(
+      {
+        key: "gst_number",
+        label: "GST Number",
+        valid: Boolean(profile.gst_number?.trim()),
+      },
+      {
+        key: "pan_number",
+        label: "PAN Card Number",
+        valid: Boolean(profile.pan_number?.trim()),
+      },
+    );
+  }
 
   const totalCount = checks.length;
   const completedCount = checks.filter((c) => c.valid).length;
@@ -210,5 +302,35 @@ export function getProfileCompleteness(profile: Profile | null | undefined): Pro
     completedCount,
     totalCount,
     missingFields,
+  };
+}
+
+/**
+ * Checks if a supplier is eligible to submit quotations on RFQs.
+ * Suppliers must complete their profile with valid GST and PAN numbers.
+ */
+export function isSupplierReadyToQuote(profile: Profile | null | undefined): {
+  ready: boolean;
+  missingFields: string[];
+} {
+  if (!profile || profile.role !== "supplier") {
+    return { ready: true, missingFields: [] };
+  }
+
+  const missing: string[] = [];
+  if (!profile.gst_number?.trim()) missing.push("GST Number (15 digits)");
+  if (!profile.pan_number?.trim()) missing.push("PAN Card Number (10 digits)");
+  if (!profile.company_name?.trim()) missing.push("Company Name");
+  if (!profile.contact_name?.trim()) missing.push("Contact Person Name");
+  if (!profile.phone?.trim()) missing.push("Phone Number");
+  if (!profile.whatsapp?.trim()) missing.push("WhatsApp Number");
+  if (!profile.country?.trim()) missing.push("Country");
+  if (!profile.city?.trim()) missing.push("City");
+  if (!profile.about?.trim() || profile.about.trim().length < 10) missing.push("Company Overview / About (min 10 chars)");
+  if (!profile.industry_categories || profile.industry_categories.length === 0) missing.push("Industry Categories");
+
+  return {
+    ready: missing.length === 0,
+    missingFields: missing,
   };
 }

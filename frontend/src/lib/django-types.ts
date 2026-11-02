@@ -12,16 +12,51 @@ export interface Profile {
   state: string | null;
   phone: string | null;
   whatsapp: string | null;
+  gst_number?: string | null;
+  pan_number?: string | null;
   about: string | null;
-  verification_tier: "basic" | "verified" | "gold" | string;
-  is_subscribed?: boolean;
-  subscription_plan?: "free" | "monthly" | "annual" | string;
+  verification_tier?: "basic" | "verified" | "gold" | string | null;
+  is_subscribed?: boolean | null;
+  subscription_plan?: "free" | "monthly" | "annual" | string | null;
   subscription_expires_at?: string | null;
-  certifications: string[];
-  export_ports: string[];
-  destination_ports: string[];
-  industry_categories: string[];
+  rating_average?: number | null;
+  rating_count?: number | null;
+  deals_closed_count?: number | null;
+  fcm_token?: string | null;
+  certifications?: string[] | null;
+  export_ports?: string[] | null;
+  destination_ports?: string[] | null;
+  industry_categories?: string[] | null;
   created_at: string;
+}
+
+export interface ClosedDealInfo {
+  id: string;
+  unit_price: number;
+  total_value?: number | null;
+  currency: string;
+  price_incoterm: string;
+  port_of_loading?: string | null;
+  production_days?: number | null;
+  sample_offer?: string | null;
+  notes?: string | null;
+  created_at: string;
+  supplier_company_name?: string;
+  supplier_id?: string;
+  supplier_phone?: string;
+  supplier_whatsapp?: string;
+  supplier_email?: string;
+  supplier_contact_name?: string;
+  supplier_city?: string;
+  supplier_country?: string;
+}
+
+export interface RemovalCountdown {
+  hours_left: number;
+  minutes_left: number;
+  total_seconds: number;
+  formatted: string;
+  is_expired: boolean;
 }
 
 export interface RFQRequest {
@@ -37,11 +72,28 @@ export interface RFQRequest {
   target_price: number | null;
   currency: string;
   incoterm: string;
-  destination_country: string | null;
+  delivery_timeline: string | null;
   destination_port: string | null;
   decision_deadline: string;
   quality_specs: string | null;
-  status: "open" | "closed" | "awarded" | string;
+  status: "open" | "fulfilled" | "fulfillment" | "closed" | "awarded" | string;
+  fulfilled_at?: string | null;
+  closed_deal_quote?: string | RFQQuote | null;
+  closed_deal_info?: ClosedDealInfo | null;
+  removal_countdown?: RemovalCountdown | null;
+  is_fulfilled?: boolean;
+  is_unlocked?: boolean;
+  quotes_count?: number;
+  suppliers_quoted_count?: number;
+  created_at: string;
+}
+
+export interface RFQUnlock {
+  id: string;
+  rfq_id: string;
+  rfq?: RFQRequest;
+  supplier_id: string;
+  supplier?: Profile;
   created_at: string;
 }
 
@@ -61,59 +113,23 @@ export interface RFQQuote {
   notes: string | null;
   status: "pending" | "accepted" | "rejected" | string;
   created_at: string;
+  rfq_product_title?: string;
+  rfq_quantity?: number;
+  rfq_unit?: string;
+  rfq_incoterm?: string;
+  rfq_status?: string;
+  buyer_company_name?: string;
+  buyer_country?: string;
+  buyer_id?: string;
 }
 
-export interface TradeOrder {
+export interface AttachedDocument {
   id: string;
-  order_number: string;
-  rfq_id: string | null;
-  quote_id: string | null;
-  buyer_id: string;
-  buyer?: Profile;
-  supplier_id: string;
-  supplier?: Profile;
-  product_title: string;
-  total_value: number | null;
-  currency: string;
-  port_of_loading: string | null;
-  destination_port: string | null;
-  status: string;
-  container_number: string | null;
-  vessel_tracking_url: string | null;
-  created_at: string;
-}
-
-export interface OrderMilestone {
-  id: string;
-  order_id: string;
-  sequence: number;
   title: string;
-  completed: boolean;
-  completed_at: string | null;
-  note: string | null;
-}
-
-export interface OrderDocument {
-  id: string;
-  order_id: string;
-  doc_type: string;
-  file_name: string;
-  file_url: string | null;
-  uploaded_by: string | null;
-  uploaded_at: string;
-}
-
-export interface PaymentTracking {
-  id: string;
-  order_id: string;
-  status: string;
-  currency: string;
-  amount: number | null;
-  swift_reference: string | null;
-  remittance_date: string | null;
-  ebrc_number: string | null;
-  ebrc_filing_date: string | null;
-  bank_name: string | null;
+  file_url: string;
+  file_name?: string;
+  file_size?: string;
+  is_external?: boolean;
 }
 
 export interface KnowledgeArticle {
@@ -123,7 +139,12 @@ export interface KnowledgeArticle {
   region: string | null;
   summary: string | null;
   body: string | null;
+  pdf_url?: string | null;
+  pdf_name?: string | null;
+  source_url?: string | null;
+  key_takeaways?: string | null;
   created_at: string;
+  documents?: AttachedDocument[];
 }
 
 export interface ArabOpportunity {
@@ -135,13 +156,21 @@ export interface ArabOpportunity {
   value_usd: number | null;
   deadline: string | null;
   source_url: string | null;
+  pdf_url?: string | null;
+  pdf_name?: string | null;
   description: string | null;
+  requirements?: string | null;
+  submission_portal?: string | null;
+  contact_email?: string | null;
+  status?: string | null;
   created_at: string;
+  documents?: AttachedDocument[];
 }
 
 export interface SupplierCatalog {
   id: string;
   supplier_id: string;
+  supplier?: Profile;
   product_name: string;
   category: string | null;
   hs_code: string | null;
@@ -149,7 +178,33 @@ export interface SupplierCatalog {
   indicative_price: number | null;
   unit: string | null;
   currency: string;
+  images?: string[];
   description: string | null;
+  likes_count?: number;
+  is_liked?: boolean;
+  created_at: string;
+}
+
+export interface ProductLike {
+  id: string;
+  buyer_id: string;
+  buyer?: Profile;
+  product_id: string;
+  product?: SupplierCatalog;
+  created_at: string;
+}
+
+export interface Notification {
+  id: string;
+  recipient_id: string;
+  recipient?: Profile;
+  sender_id: string | null;
+  sender?: Profile | null;
+  notification_type: "product_like" | "quote_request" | "quote_received" | "quote_accepted" | "counter_quote" | "trade_desk" | "general" | string;
+  title: string;
+  message: string;
+  link: string;
+  is_read: boolean;
   created_at: string;
 }
 
@@ -159,18 +214,15 @@ export type Tables<T extends string> = T extends "profiles"
     ? RFQRequest
     : T extends "rfq_quotes"
       ? RFQQuote
-      : T extends "trade_orders"
-        ? TradeOrder
-        : T extends "order_milestones"
-          ? OrderMilestone
-          : T extends "order_documents"
-            ? OrderDocument
-            : T extends "payment_tracking"
-              ? PaymentTracking
-              : T extends "knowledge_articles"
-                ? KnowledgeArticle
-                : T extends "arab_opportunities"
-                  ? ArabOpportunity
-                  : T extends "supplier_catalog"
-                    ? SupplierCatalog
-                    : Record<string, unknown>;
+      : T extends "knowledge_articles"
+        ? KnowledgeArticle
+        : T extends "arab_opportunities"
+          ? ArabOpportunity
+          : T extends "supplier_catalog"
+            ? SupplierCatalog
+            : T extends "notifications"
+              ? Notification
+              : T extends "product_likes"
+                ? ProductLike
+                : Record<string, unknown>;
+

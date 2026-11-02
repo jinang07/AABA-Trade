@@ -18,6 +18,18 @@ export default defineConfig(({ command }) => ({
       server: { entry: "server" },
     }),
     viteReact(),
+    {
+      name: "serve-apk-mime",
+      configureServer(server) {
+        server.middlewares.use((req, res, next) => {
+          if (req.url && req.url.startsWith("/app-debug.apk")) {
+            res.setHeader("Content-Type", "application/vnd.android.package-archive");
+            res.setHeader("Content-Disposition", 'attachment; filename="app-debug.apk"');
+          }
+          next();
+        });
+      },
+    },
     ...(command === "build"
       ? [
           nitro({

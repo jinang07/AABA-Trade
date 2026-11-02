@@ -1,249 +1,330 @@
 # Project Brief: AABA Cross-Border B2B Trade Platform
 
 > **Platform:** Afro Arab Business Association (AABA) Trade Gateway  
-> **Status:** Production-Ready & Feature Complete (Web + Android / iOS Hybrid)  
+> **Status:** Production-Ready & Feature Complete (Web SSR + Cross-Platform Android / iOS Hybrid)  
 > **Local Endpoints:** Frontend: `http://localhost:8080/` | Backend API: `http://localhost:8000/api/`  
-> **Last Updated:** October 2026
+> **Last Updated:** November 2026 (FCM Push Notifications Engine, Gold Shield & Trusted Badge Standardization, Direct Call-App Intent Integration, Responsive UI Hardening & Complete Android APK Build Sync)
 
 ---
 
 ## 1. Executive Summary & Mission
 
-The **AABA Trade Gateway** is a modern, full-stack, cross-border B2B trade and export-import platform designed specifically to catalyze high-volume commerce between **Indian manufacturers/exporters** and **importers across Africa and the Arab world (GCC: UAE, Saudi Arabia, Qatar, Kuwait, Oman, Kenya, Egypt, etc.)**.
+The **AABA Trade Gateway** is a modern, full-stack, cross-border B2B trade and export-import platform designed specifically to catalyze high-volume commerce between **Indian manufacturers/exporters** and **importers across Africa and the Arab world (GCC: UAE, Saudi Arabia, Qatar, Kuwait, Oman, Kenya, Nigeria, Egypt, etc.)**.
 
-Traditional cross-border trade between India and the Middle East/Africa suffers from unvetted broker spam, opaque commission markups, leakage of proprietary buyer contact details, non-transparent quotation comparisons, and disconnected post-order document workflows.
+Traditional cross-border trade between India and the Middle East/Africa suffers from unvetted broker spam, opaque commission markups, leakage of proprietary buyer contact details, non-transparent quotation comparisons, and fragmented compliance information.
 
 AABA solves these bottlenecks with an end-to-end digital corridor featuring:
 
 - **Trade Privacy Protection & Masked Demand:** Importers post verified RFQs with exact specifications, target prices, and destination ports without exposing their direct contact information to brokers.
-- **Mutual Handshake Verification:** Direct buyer contact information (WhatsApp, email, and phone) is strictly blurred and unlocked only when a mutual quotation handshake is reached (i.e. buyer accepts or shortlists the quote).
-- **Pro Monetization & Supplier Tiers:** Monetized lead access via single RFQ passes (₹499) and unlimited Monthly Pro subscriptions (₹4,999/month), elevating verified suppliers to Gold/Pro status with priority listing.
-- **Structured FOB / CIF Quoting:** Side-by-side comparative quotes specifying unit prices, Incoterms, lead times, sample commitments, and ports of loading.
-- **5-Stage Shipment Milestones:** End-to-end transparent progress tracking from contract execution to customs clearance.
-- **Unified Trade Document Vault:** Immutable, multi-party vault for critical bills of lading, certificates of origin, SASO Saber certificates, and SGS inspection reports.
-- **Financial Realisation Tracking:** Regulatory compliance covering SWIFT tracking and ICEGATE e-BRC filing for Indian export incentive claims.
+- **Trade Desk & Comprehensive Multi-Parameter Mutual Acceptance:**
+  - **Automated First Responder Bot:** Welcomes parties, posts initial requirements/quote baseline chips, and maintains qualified thread context.
+  - **AABA Trade Shield (Anti-Circumvention):** Strict regex contact shielding automatically masks phone numbers, emails, and external links before formal deal finalization.
+  - **Mutual Acceptance for Every Counter Parameter:** Negotiation is not restricted to pricing. Every counter parameter—Target Price & Incoterm, Delivery Timeline Days, Sample Offers, Payment Terms, and Trade Compliance Standards—triggers a pending counter banner.
+  - **Dual-Party Governance:** The recipient can accept or decline with 1-click; the proposer can withdraw. Deal closure is blocked until all proposed parameters are mutually accepted or confirmed.
+  - **Automatic Quote Term Synchronization & Mathematical Accuracy:** Upon counter acceptance or deal finalization, all agreed parameters synchronize into the quotation record, recalculating $\text{Total Value} = \text{Unit Price} \times \text{RFQ Quantity}$ dynamically to ensure 100% mathematical precision.
+- **Deep-Linked Notification Engine & Immediate Page Routing:**
+  - Real-time in-app alerts carry direct route URLs and search parameters (e.g. `/trade-desk?deskId={id}`, `/my-needs/{id}`, `/live-rfqs/{id}`).
+  - Dedicated notification types and badges (`Counter-Offer`, `Trade Desk`, `New RFQ`, `Quote Accepted`).
+  - Clicking a notification card or action button automatically marks it as read and auto-opens the targeted negotiation modal or requirement view.
+- **Automatic Silent 48-Hour RFQ & Trade Desk Lifecycle Cleanup:**
+  - Deleting an RFQ requirement automatically cascades and cleans up associated trade desks immediately.
+  - When a requirement deal is closed or fulfilled, it remains visible for reference and is silently deleted by the automated backend worker after 48 hours. All countdown clutter and deletion warnings are kept strictly silent ("don't mention that") to preserve clean presentation.
+- **Streamlined Client-Ready Admin Center (`/admin`):**
+  - Uncluttered, executive presentation dashboard tailored to demonstrate platform value to prospective clients, investors, and partners.
+  - Focuses strictly on the three core pillars: **Running RFQs**, **Product Catalog**, and **Active Bids**.
+  - All extraneous tabs (Trade Desk, Settings, Knowledge, Trade Opps) are stripped from the Admin role for a spotless 3-tab navigation experience.
+- **Backend Admin Parity for Tenders & Knowledge Section:**
+  - Built-in Django Admin interfaces (`ArabOpportunity` and `KnowledgeArticle`) allow administrators to publish procurement tenders and compliance handbooks directly, reflecting instantaneously on public feeds with sector pills, PDF downloads, and Pro preview gating.
+- **Strict Security Synchronization for Single Lead Purchases & Quotations:**
+  - Full backend and frontend parity: Indian suppliers **cannot** unlock single leads (₹999 + GST) or submit quotations unless their business profile is 100% complete with valid 15-digit GST and 10-digit PAN numbers.
+  - Prevents suppliers from paying for single leads or submitting bids with incomplete verification details.
+- **Firebase Cloud Messaging (FCM) Native Push Notification Engine:**
+  - Automated push notifications powered by `@capacitor/push-notifications` on Android/iOS and backend `firebase-admin` / Google FCM v1 HTTP API.
+  - Device `fcm_token` registration and automatic dispatch for new RFQ matches, quote submissions, trade desk messages, counter-offers, deal acceptances, and reviews.
+  - Strict push de-duplication: centralized through Django's `Notification` `post_save` signal to prevent repeated/duplicate alerts on user devices.
+- **Simplified Trust Badge Hierarchy (Gold Shield & Trusted):**
+  - Completely eliminated the cluttered `PRO Subscribed` button/badge across the entire application.
+  - Replaced with clean, prestigious trust indicators positioned directly adjacent to company names:
+    - **Gold Shield** (Amber shield): Awarded to annual/pro subscribers and high-volume buyers with 3+ closed requirements.
+    - **Trusted** (Vibrant emerald green shield): Awarded to verified, profile-completed suppliers and active importers.
+  - Standardized the verified badge to vivid emerald green everywhere, including the navbar profile header (replacing previous monochrome white styling).
+- **Direct Calls-App Dialer Integration on Catalog Cards:**
+  - The `Contact Supplier` CTA on product catalog cards (`/suppliers`) directly launches the native phone/calls app via `tel:<phone>` intent with formatted numbers, falling back to WhatsApp when phone numbers are unavailable.
+  - Eliminates redundant dialog redirects and enables immediate 1-tap buyer-supplier direct communication.
+- **Fair Monetization & Anti-Privilege Escalation:**
+  - **Single Buy Lead Pass (₹999 + 18% GST = ₹1,178.82):** Allows occasional suppliers to unlock and submit a quotation for **one specific requirement**. If accepted, direct contact details for that specific buyer are unmasked. Crucially, single lead purchases do *not* grant Gold Shield status, Pro tier privileges, or access to other buyer requirements, tender opportunities, or trade knowledge.
+  - **Pro Subscription (₹9,999/year introductory / ₹4,999/month + GST):** Comprehensive membership granting the verified Gold Shield badge, unlimited quotations across all open market RFQs, priority directory ranking, and full access to GCC Tender Opportunities & Trade Compliance Knowledge Hub.
+- **Fluid Micro-Interactions & Seamless Page Transitions:**
+  - Intelligent route preloading (`preload="intent"`) pre-fetches page bundles on pointer hover/touch.
+  - Smooth 0.22s cubic-bezier ease-out page entrance animations (`page-enter-smooth`) eliminate jarring layout flashes.
+  - Top navigation glowing progress bar gives instant visual feedback during route changes.
+  - Comprehensive button sizing and flex-wrap audit ensures zero UI overflow across mobile viewports.
+- **Structured FOB / CIF Quoting & Comparative Analytics:** Side-by-side comparative quotes specifying unit prices, Incoterms, lead times, sample commitments, and ports of loading.
+- **Dynamic Trust Tier Engine:** Automated verification progression (Basic → Verified → Gold Shield) based on profile completeness (including GST & PAN numbers for Indian exporters), compulsory catalog items, and subscription status.
+- **GCC & African Tender Opportunities:** Live feed of government and private enterprise procurement tenders across the Gulf and Africa, with Pro-gated tender dossiers and specifications.
+- **Trade Compliance Knowledge Hub:** Practical guides and downloadable playbooks on SASO Saber, India-UAE CEPA, Kenya PVoC, and ICEGATE export compliance.
+- **Hybrid Mobile Experience:** Native Android and iOS wrapper support via Capacitor 7 with status bar, keyboard, and haptic engine integration.
 
 ---
 
 ## 2. Target Personas & Value Proposition
 
 ### 1. African & Arab Importers / Buyers
-
-- **Corridor:** UAE, Saudi Arabia, Qatar, Oman, Kuwait, Kenya, Nigeria, South Africa.
+- **Corridor:** UAE, Saudi Arabia, Qatar, Oman, Kuwait, Kenya, Nigeria, South Africa, Egypt.
 - **Pain Point:** Unvetted suppliers, broker spam, lack of standardized quality guarantees, opaque pricing.
-- **Value:** Verified supplier discovery, masked RFQ posting with zero unsolicited broker spam, side-by-side quote evaluation, and automated milestone tracking for peace of mind.
+- **Value:** Verified supplier discovery, masked RFQ posting with zero unsolicited broker spam, side-by-side quote evaluation, automated contact unmasking upon quote acceptance, and real-time alerts whenever qualified suppliers submit quotations.
 
 ### 2. Indian Manufacturers & Exporters
-
-- **Corridor:** Gujarat (Morbi ceramics, Surat textiles, Rajkot engineering), Maharashtra, Tamil Nadu, Punjab.
+- **Corridor:** Gujarat (Morbi ceramics, Surat textiles, Rajkot engineering, Ahmedabad chemicals), Maharashtra, Tamil Nadu, Punjab.
 - **Pain Point:** Costly trade delegations, middlemen slicing margins, unreliable payment collection, complex GCC compliance (SASO Saber, MoIAT).
-- **Value:** Direct access to genuine, funded GCC & African buyers, verified tender opportunities, compliance guides, and ICEGATE e-BRC tracking for DGFT export incentives.
+- **Value:** Direct access to genuine, funded GCC & African buyers, verified tender opportunities, compliance guides, prioritized buyer matchmaking via Pro membership, and low-barrier single-lead quoting options (₹999 + GST).
+
+### 3. Platform Administrators
+- **Role:** Governance, trust verification, and business matchmaking.
+- **Value:** Real-time visibility into active running RFQs, verified export catalog inventory, and live competitive supplier bidding without complex overhead.
 
 ---
 
 ## 3. End-to-End Trade Lifecycle Architecture
 
 ```
-[1. Demand Generation]
-  Importer posts verified RFQ (HS Code, Target Price, Specs, Port)
-  Buyer company & contact details remain privacy-masked
+[1. User Registration & Onboarding]
+  Importer or Exporter signs up with business credentials & primary trade category
+  Verification tier initialized to "Basic"
             │
             ▼
-[2. Pro Exporter Quoting & Lead Access]
-  Exporters browse Live RFQs (Pro subscription / single-lead unlock)
-  Exporters submit competitive FOB/CIF quotation with Incoterms & samples
+[2. Compulsory Profile & Compliance Verification]
+  Supplier completes company details, contact person, WhatsApp, location, GST/PAN (India) & overview
+  Tier automatically upgraded to "Verified" (GST & PAN strictly required to unlock leads or quote)
             │
             ▼
-[3. Buyer Review & Mutual Handshake]
-  Buyer compares quotes side-by-side in "My Needs" dashboard
-  Buyer accepts / shortlists quote ──> Mutual Handshake Verified!
-  Buyer WhatsApp, phone & email unblurred for direct communication
+[3. Compulsory Supplier Catalog Setup]
+  Suppliers must list at least 3 export products with photos, HS codes, and MOQs
+  Catalog items enable automated category-matching and anonymous buyer discovery
             │
             ▼
-[4. Automated Trade Contract & Order Creation]
-  Standardized contract generated (e.g. AABA-20261004-9842)
-  Buyer & Supplier matched into tracking room
+[4. Masked Demand Generation (RFQ Creation)]
+  Importer posts verified RFQ (HS Code, Target Price, Specs, Delivery Timeline, Port, Incoterm)
+  Buyer company & contact details remain privacy-masked on open market
             │
             ▼
-[5. 5-Stage Milestone Progression]
-  Stage 1: Contract Signed
-  Stage 2: Production Completed
-  Stage 3: Quality Clearance (SGS / BV / Intertek)
-  Stage 4: Bill of Lading (B/L) Issued / On Board
-  Stage 5: Customs Cleared & Delivered
+[5. Real-Time Category-Matched Notification]
+  System identifies all Verified & Gold Shield suppliers matching the RFQ category
+  Instant in-app notification dispatched to eligible suppliers
             │
             ▼
-[6. Vault & Realisation]
-  Shared Document Vault: Upload & inspect BL, CI, PL, COO, SASO
-  Payment Tracking: SWIFT bank remittance & ICEGATE e-BRC filing
+[6. Exporter Discovery, Lead Unlock & Quoting]
+  Verified exporters browse Live RFQs
+  • Pro Exporters: Unlimited quotations across all open RFQs
+  • Free/Basic Exporters: Unlock single target lead for ₹999 + GST (requires complete profile)
+  Exporter submits structured quotation (Price, FOB/CIF Incoterm, Sample Offer, Lead Time)
+            │
+            ▼
+[7. Trade Desk Negotiation & Multi-Parameter Mutual Acceptance]
+  Buyer and Exporter open the Trade Desk (`/trade-desk?deskId={id}`)
+  • Direct deep-links from in-app notifications auto-open the exact negotiation modal
+  • First-responder bot welcomes parties and establishes context
+  • Contact numbers & emails remain shielded by AABA Trade Shield to prevent leakage
+  • Counter-proposals exchanged across: Target Price & Incoterm, Lead Time, Samples, Compliance
+  • Dual-party pending banner: recipient must explicitly Accept or Decline each counter
+            │
+            ▼
+[8. Mutual Handshake, Term Synchronization & Deal Finalization]
+  Buyer or Exporter accepts all pending counters and finalizes terms ──> Mutual Deal Closed!
+  • All agreed terms (unit price, incoterm, delivery days, sample offer) synchronize to the quote
+  • Total Value is automatically computed as Unit Price × Quantity for 100% mathematical accuracy
+  • RFQ marked as "fulfilled" (Closed Deal) with winning quote linked
+  • Other pending quotes on that RFQ marked "rejected"
+  • Direct WhatsApp, phone & email unmasked in a clean single contact card
+  • Admin tracks conversion metrics and buyer awards 1–5 star trust rating
+  • Silent background cleanup: closed RFQs and completed trade desks are quietly purged after 48 hours
 ```
 
 ---
 
-## 4. Monetization & Subscription Model
+## 4. Platform Security & Data Integrity Rules
 
-AABA incorporates a dual-tier monetization engine:
+### 1. Profile Completeness Enforced Everywhere
+- Indian suppliers **cannot**:
+  - Purchase or unlock single leads (`/api/rfq-requests/<id>/unlock_lead/`)
+  - Submit or update quotations (`/api/rfq-quotes/`)
+- Both backend and frontend validate:
+  - 15-digit GST Number
+  - 10-digit PAN Card Number
+  - Company Name & Contact Person
+  - Phone & WhatsApp Number
+  - Country, City, Overview (min 10 chars), and Industry Categories
 
-| Plan             | Pricing        | Target Audience                  | Key Capabilities                                                                                                                                                     |
-| :--------------- | :------------- | :------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Free / Basic** | ₹0             | Registered suppliers             | Browse public catalog, view masked RFQs, receive inbound inquiries, basic directory profile                                                                          |
-| **Pay-Per-Lead** | ₹499 / RFQ     | Occasional exporters             | Unlock direct quoting & buyer contact unblurring on a single target RFQ                                                                                              |
-| **Monthly Pro**  | ₹4,999 / month | Active exporters & manufacturers | Unlimited quotes on all open RFQs, priority recommendation to GCC/Africa buyers, Gold Shield verification badge, full access to Tender Opportunities & Knowledge Hub |
+### 2. Contact Number & Email Shielding in Chat
+- Any phone number (`+91...`, `10-digit mobile`), email address (`@gmail.com`, `@domain.com`), or external link typed in negotiation notes is automatically masked with `[SHIELDED CONTACT]` until formal terms are agreed upon.
 
-### Subscription Features:
+### 3. Dedicated Clean Admin Navigation
+- For users with staff/admin status (`admin@aaba.com`):
+  - Top and bottom navigation are locked to 3 clean tabs:
+    1. 🛡️ **Admin Overview** (`/admin`)
+    2. 📥 **Running RFQs** (`/live-rfqs`)
+    3. 📦 **Product Catalog** (`/suppliers`)
+  - Clutter (Trade Desk, Settings, Knowledge, Trade Opps, and Incomplete Profile banners) is eliminated for client presentation clarity.
 
-- **Subscription Management Modal:** Mobile-responsive modal (`SubscriptionModal.tsx`) with clear plan comparison, instant Razorpay checkout integration, and active subscription status card.
-- **Teaser / Gated Content:**
-  - **Knowledge Hub (`knowledge.tsx`):** Provides actionable compliance overviews (SASO Saber, CEPA, e-BRC, PVoC) with a high-conversion upgrade banner unlocking full documentation and compliance checklists.
-  - **Tender Opportunities (`opportunities.tsx`):** Displays public tender previews while locking exact tender budgets, issuing authorities, and specification documents behind Pro membership.
-- **Premium Supplier Highlighting:** Pro suppliers (such as _Telco Jari_) feature a Gold Shield badge, high-priority placement in search results, and direct buyer trust signals.
+### 4. Responsive UI & Mobile Hardening
+- Action buttons in quote cards and modals include `min-w`, `w-full sm:w-auto`, and responsive `flex-wrap` containers to ensure buttons never clip or overflow small screens (320px–390px).
 
----
+### 5. Production Authentication Security & Strict Email Uniqueness
+- **Zero Duplicate Registrations:** Strict email uniqueness validation across Django `User.email`, `User.username`, and `Profile.email` (case-insensitive and trimmed). Prevents multiple accounts from registering with identical emails on both backend and frontend, and provides an immediate toast notification prompting existing users to sign in.
+- **Removed Demo Fill Elements:** Removed demo credentials box and quick-fill buttons (`Admin`, `Exporter`, `Importer`) from the `/auth` sign-in page to ensure production data privacy and a professional login portal.
 
-## 5. Technology Stack & System Architecture
+### 6. Interactive Industry Category Selection Across Platform
+- Replaced legacy comma-separated text inputs in Settings with the standardized interactive industry chips component matching registration and the onboarding modal.
+- Users can toggle standard industry chips (`Agro`, `Textiles`, `Spices`, `Engineering`, etc.), add custom industry categories with Enter/button click, and view/remove active custom industry badges.
 
-### 1. Frontend Web & SSR
+### 7. Deep-Linked Notifications & Immediate Page Routing
+- In-app notification records store canonical deep-links (e.g. `/trade-desk?deskId={id}`, `/my-needs/{id}`, `/live-rfqs/{id}`).
+- Clicking any notification card or action button marks it read, parses search parameters, and automatically opens the targeted modal or page view without navigational friction.
 
-- **Core Framework:** React 19 with TanStack Start (SSR React architecture) and Nitro 3 server engine.
-- **Build Tool:** Vite 8 with Hot Module Replacement (HMR).
-- **Routing:** `@tanstack/react-router` v1 (type-safe file-system routing with layouts, search validation, and protected routes).
-- **State & Caching:** `@tanstack/react-query` v5 with optimistic updates and background revalidation.
-- **Styling:** Tailwind CSS v4 using semantic color tokens and dark/light mode support.
-- **Component Primitives:** Radix UI primitives (`@radix-ui/react-*`), custom UI components (`@/components/ui/*`), and Lucide React icons.
-- **Forms & Validation:** Controlled state components with strict TypeScript schema validations.
-- **UX & Feedback:** Sonner toast notification system.
+### 8. Dynamic Math & Quotation Value Parity
+- Backend `RFQQuote.save()` and `RFQQuoteSerializer` automatically enforce:
+  $$\text{Total Value} = \text{Unit Price} \times \text{RFQ Quantity}$$
+- Frontend quotation cards in `post-rfq.tsx`, `CompareQuotesModal.tsx`, `my-needs/$rfqId.tsx`, and `live-rfqs` calculate total values dynamically, preventing stale cached math and keeping quotes perfectly aligned with agreed Trade Desk terms.
 
-### 2. Cross-Platform Mobile Layer (Capacitor)
+### 9. Silent 48-Hour RFQ & Trade Desk Lifecycle Cleanup
+- When an RFQ requirement is deleted, all linked trade desks and quotes are instantly deleted via Django CASCADE.
+- When an RFQ is closed/fulfilled, the requirement and its associated trade desk remain visible for reference and are automatically deleted after 48 hours.
+- To maintain an executive, client-ready interface, all countdown timers and deletion warnings ("will be removed in 2 days") are kept strictly silent.
 
-- **Engine:** Capacitor 7 (`@capacitor/core`, `@capacitor/cli`).
-- **Platforms:** Android (`frontend/android`) & iOS (`frontend/ios`).
-- **Plugins:** `@capacitor/splash-screen`, `@capacitor/status-bar`, `@capacitor/keyboard`, `@capacitor/haptics`.
-- **Synchronization:** Automated static web asset copying via `npx cap copy`.
+### 10. Native Push Notifications & Single-Dispatch FCM Architecture
+- Device push notification registration via `@capacitor/push-notifications` registers device tokens to `Profile.fcm_token`.
+- Django backend dispatches FCM push notifications through Google Cloud Firebase Service Account (`firebase-service-account.json`) and Firebase v1 HTTP API.
+- All push alerts are centrally orchestrated in `apps.trade.models.Notification.post_save` signal, eliminating duplicate notifications and guaranteeing exactly one native alert per event.
 
-### 3. Backend & Database
+### 11. Unified Gold Shield & Trusted Badges Across All Views
+- Eliminated redundant `PRO Subscribed` buttons and labels everywhere.
+- Badges are placed directly next to the company name heading in the product catalog, product view modal, and supplier profile.
+- Verified badge styled in emerald green across both light surfaces and dark navigation bars (replacing monochrome white beside the profile avatar).
 
-- **Framework:** Django 5+ & Django REST Framework (DRF) under `backend/`.
-- **Database:** SQLite (local development) / PostgreSQL ready with foreign key integrity.
-- **Authentication:** Django Token Authentication & Session management.
-- **Cross-Origin Access:** `django-cors-headers` configured for multi-origin dev and mobile web views.
-- **Seed Data Pipeline:** `python manage.py seed_data` generating realistic Indo-Arab trade entities, active orders, and opportunities.
-
----
-
-## 6. Brand & Design System
-
-The application design follows an international trade color scheme:
-
-| Design Token                  | Hex Code  | Purpose                                                              |
-| :---------------------------- | :-------- | :------------------------------------------------------------------- |
-| **`midnightNavy`**            | `#061834` | Primary dark headers, hero gradients, dialog headers, and navigation |
-| **`brandBlue`**               | `#144891` | Primary buyer brand color, interactive CTAs, focus rings             |
-| **`brandOrange` / `saffron`** | `#F78F1E` | Primary exporter brand color (Afro Saffron), Pro badges, accents     |
-| **`arabianTeal`**             | `#0D9488` | "Verified Exporter" tier badges, completed milestones                |
-| **`goldShield`**              | `#D97706` | "Gold Shield" verified tier badges, tender value highlights          |
-| **`canvas`**                  | `#F8FAFC` | Page body background (clean Slate canvas)                            |
-| **`cardBg`**                  | `#FFFFFF` | Card surface and dialog backgrounds                                  |
-| **`textPrimary`**             | `#0F172A` | Primary typography and headings                                      |
-| **`textSecondary`**           | `#475569` | Subtitles, descriptive text, metadata                                |
+### 12. Direct Calls-App Intent & Public Android APK Distribution
+- Product catalog `Contact Supplier` triggers native `tel:<phone>` URI intent to launch the device's default dialer immediately.
+- Vite and Nitro development and production servers automatically serve `/app-debug.apk` with `application/vnd.android.package-archive` and attachment headers for seamless 1-click mobile download and installation.
 
 ---
 
-## 7. What Has Been Built & Delivered
+## 5. API Endpoints Reference
 
-### 1. Unified Custom UI Components
-
-- **Zero Native Select Elements:** Replaced every browser-native `<select>` and `<option>` tag across the application (`post-rfq.tsx`, `settings.tsx`, `live-rfqs/$rfqId.tsx`, `orders/$orderId.tsx`) with accessible Radix UI select components (`@/components/ui/select`).
-- **Interactive Password Visibility:** Added password eye icon toggle (`Eye` / `EyeOff` from `lucide-react`) on the authentication screen (`src/routes/auth.tsx`) with accessible `aria-label` and seamless keyboard navigation.
-
-### 2. Trade Privacy & Handshake Protocol
-
-- **Masked RFQs:** Buyer identities remain protected on open demand lists.
-- **Blurred Contact Information:** Contact details are obscured behind privacy glass until a quote is accepted.
-- **Mutual Handshake Simulator:** Added simulation toggle on the RFQ detail view to demonstrate instant quote acceptance and unmasking.
-
-### 3. Monetization & Subscriptions
-
-- **Subscription Modal (`SubscriptionModal.tsx`):** Responsive modal supporting single RFQ unlock (₹499) and Monthly Pro (₹4,999/mo).
-- **Streamlined Subscription Experience:** Removed the redundant "Cancel — Revert to Free" button; active subscribers receive a clean status card and Close button.
-- **Telco Jari Premium Supplier:** Set up Telco Jari (`Jinang Jain`) with verified Gold tier and active monthly Pro subscription.
-
-### 4. Gated Content & Upgrades
-
-- **Knowledge Hub (`knowledge.tsx`):** Displays practical article summaries with high-value trade playbook upgrade prompts.
-- **Tender Opportunities (`opportunities.tsx`):** Presents public tender previews with locked commercial terms and specification downloads for Pro members.
-
-### 5. Mobile & Responsive Optimization
-
-- **Responsive Dialogs:** Resolved mobile dialog overflowing and clipping by utilizing fluid typography, responsive padding (`p-3 sm:p-4`), and scrollable containers (`min-h-0`, `max-h-[90vh]`).
-- **Capacitor Integration:** Configured native Android and iOS wrappers with synchronized assets and hardware plugin hooks.
-
-### 6. Codebase Quality & Hygiene
-
-- **Removed Unused Artifacts:** Cleaned up unused legacy scripts and placeholder imagery.
-- **100% Type-Safe:** Passes `npx tsc --noEmit` with 0 TypeScript errors.
-- **Prettier Formatted:** Consistent code formatting enforced throughout the codebase.
-- **Production Build:** Successfully verified with `npm run build` and Nitro server packaging.
+| Method | Endpoint | Access | Purpose |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/register/` | AllowAny | Register new buyer or supplier account; returns Token & Profile |
+| `POST` | `/api/auth/login/` | AllowAny | Authenticate user; returns Token, User, and Profile |
+| `POST` | `/api/auth/logout/` | IsAuthenticated | Invalidate user auth token |
+| `GET` | `/api/auth/user/` | IsAuthenticated | Fetch current user object and associated Profile |
+| `GET` | `/api/profiles/` | AllowAny | List profiles (filterable by `?role=supplier` or `?role=buyer`) |
+| `GET/PATCH` | `/api/profiles/{id}/` | IsAuthenticated | Retrieve or update profile details (validates GST/PAN) |
+| `GET` | `/api/rfq-requests/` | AllowAny | List open buying requirements (filterable by `?status=...`) |
+| `POST` | `/api/rfq-requests/` | IsAuthenticated | Create new buying requirement |
+| `POST` | `/api/rfq-requests/{id}/unlock_lead/` | IsAuthenticated | Purchase single lead (validates profile completeness) |
+| `GET` | `/api/rfq-quotes/` | AllowAny | List quotes (enriched with RFQ and supplier details) |
+| `POST` | `/api/rfq-quotes/` | IsAuthenticated | Submit quotation (validates profile completeness & single unlock) |
+| `GET` | `/api/lead-desks/` | IsAuthenticated | Fetch active lead qualification desks |
+| `POST` | `/api/lead-desks/{id}/send_message/` | IsAuthenticated | Send qualification message (with contact shielding & counter tracking) |
+| `POST` | `/api/lead-desks/{id}/accept_counter/` | IsAuthenticated | Mutually accept pending counter (price, timeline, sample, payment, compliance) |
+| `POST` | `/api/lead-desks/{id}/decline_counter/` | IsAuthenticated | Decline or withdraw pending counter proposal |
+| `POST` | `/api/lead-desks/{id}/finalize_deal/` | IsAuthenticated | Agree terms, sync winning quote & close deal |
+| `POST` | `/api/lead-desks/{id}/submit_review/` | IsAuthenticated | Submit verified 1–5 star supplier rating |
+| `POST` | `/api/supplier-reviews/` | IsAuthenticated | Alternative review endpoint |
+| `GET` | `/api/admin/metrics/` | IsStaff | Real-time deal conversion and platform metrics |
+| `POST` | `/api/admin/record-deal/` | IsStaff | Record offline/phone deal & grant stars |
+| `GET` | `/api/supplier-catalog/` | AllowAny | Browse supplier product catalog |
+| `POST` | `/api/supplier-catalog/` | IsAuthenticated | Add product to catalog (compulsory 3 items) |
+| `GET` | `/api/notifications/` | IsAuthenticated | Fetch in-app notifications |
+| `GET` | `/api/arab-opportunities/` | AllowAny | Browse GCC & African procurement tenders |
+| `GET` | `/api/knowledge-articles/` | AllowAny | Browse trade compliance guides |
 
 ---
 
-## 8. Directory Structure
+## 6. Frontend Route Tree
 
 ```
-build-your-dream-app-374-main/
-├── .gitignore                         # Global git ignore (backend + frontend)
-├── PROJECT_BRIEF.md                   # This master project brief & tracking file
-├── README.md                          # Quick start guide
-├── backend/                           # Django 5+ REST Framework backend
-│   ├── manage.py                      # Django CLI management script
-│   ├── requirements.txt               # Python dependencies
-│   ├── setup_postgres.py              # Automated PostgreSQL database initializer & migrator
-│   ├── aaba_backend/                  # Core settings, URLs, WSGI configuration
-│   ├── apps/
-│   │   ├── accounts/                  # User models, auth endpoints, verification tiers
-│   │   └── trade/                     # RFQs, quotes, orders, milestones, tenders, knowledge
-│   └── management/commands/seed_data.py # Demo trade data seeder
-└── frontend/                          # React 19 / TanStack Start Vite frontend
-    ├── package.json                   # Dependencies and build scripts
-    ├── vite.config.ts                 # Vite bundler configuration
-    ├── tsconfig.json                  # Strict TypeScript configuration
-    ├── capacitor.config.ts            # Capacitor mobile configuration
-    ├── android/                       # Native Android project
-    ├── ios/                           # Native iOS project
-    ├── public/                        # Static assets (favicons, emblem, manifest)
-    └── src/
-        ├── components/
-        │   ├── aaba/                  # SubscriptionModal, BrandLockup, WorkspaceShell
-        │   └── ui/                    # Radix / Shadcn components (select, button, dialog, etc.)
-        ├── hooks/                     # Custom React hooks (useMobile, etc.)
-        ├── lib/
-        │   ├── aaba.ts                # Trade domain constants, Incoterms, currency formatters
-        │   ├── api.ts                 # Central API instance
-        │   ├── auth.ts                # Authentication hooks (useProfile, useCurrentUser)
-        │   ├── capacitor.ts           # Native mobile hardware plugins bridge
-        │   ├── django-client.ts       # Typed REST client with query builder
-        │   ├── django-types.ts        # TypeScript interfaces for backend models
-        │   └── utils.ts               # Classnames helper (cn)
-        └── routes/
-            ├── __root.tsx             # Root layout with meta tags and providers
-            ├── index.tsx              # Landing page (hero, trade corridors, tenders)
-            ├── auth.tsx               # Auth & onboarding with eye-toggle password
-            └── _authenticated/        # Protected workspace routes
-                ├── workspace.tsx      # Unified user overview dashboard
-                ├── post-rfq.tsx       # Masked RFQ creator with UI selects
-                ├── my-needs/          # Importer RFQs & side-by-side quote comparison
-                ├── live-rfqs/         # Exporter open market RFQs & mutual handshake
-                ├── orders/            # 5-stage shipment tracker & document vault
-                ├── suppliers/         # Verified exporter directory & product catalogs
-                ├── knowledge.tsx      # Compliance knowledge hub with Pro upgrade gate
-                ├── opportunities.tsx  # GCC tender feed with gated tender specs
-                └── settings.tsx       # Company profile & product catalog management
+src/routes/
+├── __root.tsx                               # Master application shell, providers & top glow progress bar
+├── index.tsx                                # Public landing page & trade corridor overview (smooth transition)
+├── auth.tsx                                 # Unified sign-in & onboarding with role selector
+└── _authenticated/                          # Protected workspace layout (auth guard)
+    ├── route.tsx                            # beforeLoad auth verification & WorkspaceShell
+    ├── workspace.tsx                        # Role-aware dashboard (live quotes, stats, quick actions)
+    ├── post-rfq.tsx                         # My Requirements manager (post, edit, delete, compare, trade desk)
+    ├── trade-desk.tsx                       # Standalone Trade Desk & Lead Qualification center (deep-link auto-open via ?deskId=)
+    ├── admin.tsx                            # Client-ready Platform Showcase (RFQs, Catalog, Active Bids)
+    ├── live-rfqs/
+    │   ├── index.tsx                        # Exporter open market RFQ feed with "My Submitted Quotes" filter
+    │   └── $rfqId.tsx                       # Exporter RFQ detail, single contact card, quoting & lead unlock
+    ├── suppliers/
+    │   ├── index.tsx                        # Verified exporter directory & catalog search
+    │   └── $supplierId.tsx                  # Exporter profile showcase & products catalog
+    ├── opportunities/
+    │   ├── index.tsx                        # GCC tender feed with sector filters
+    │   └── $opportunityId.tsx               # Tender dossier brief & Pro gated specs download
+    ├── knowledge/
+    │   ├── index.tsx                        # Trade compliance knowledge hub
+    │   └── $articleId.tsx                   # In-depth compliance playbook & official links
+    ├── notifications.tsx                    # In-app notifications center with filter & bulk read actions
+    └── settings.tsx                         # Profile credentials (GST/PAN) & catalog management
 ```
 
 ---
 
-## 9. Future Roadmap
+## 7. Verified Codebase Quality & Hygiene
 
-1. **Document Storage Engine:** Integrate cloud storage (AWS S3 or Cloudflare R2) for actual document vault uploads (PDF bills of lading, SGS inspection reports, certificates of origin).
-2. **Push Notifications:** Configure Firebase Cloud Messaging (FCM) through Capacitor for mobile push alerts upon quote receipt and milestone updates.
-3. **Automated Landed Cost Calculator:** Real-time freight rate estimates comparing FOB vs. CIF landed costs.
-4. **Direct Secure Chat:** In-app encrypted messaging between buyer and exporter once a mutual handshake is established.
+- **TypeScript Type Safety:** Passes `npx tsc --noEmit` with **0 errors**.
+- **Django Health Check:** Passes `python manage.py check` with **0 issues**.
+- **Production Build:** Passes `npm run build` with complete Nitro SSR packaging.
+- **Mobile Responsive:** All modals, quote comparison cards, and action buttons audited for small-viewport integrity.
+
+---
+
+## 8. Admin Posting Reference (Django Admin ↔ Frontend Mapping)
+
+### A. Posting Tenders (`ArabOpportunity`)
+- **Location:** Django Admin (`/admin/trade/arabopportunity/add/`)
+- **Field Reflection:**
+  - `title`, `sector`, `country`: Header row, topic pill, country tag, and interactive filter trays on `/opportunities`.
+  - `status`: Active badge (e.g., `Active Tender`, `Open Tender`).
+  - `buyer_entity`: Procuring ministry / organization. Displayed on cards; locked to free suppliers, unlocked for Pro subscribers.
+  - `value_usd`: Formatted budget currency display (e.g., `$1,250,000`).
+  - `deadline`: Submission deadline date, driving chronological sorting.
+  - `description`: 2-line snippet on list card; full reading text in *Project Overview & Scope of Supply* on `/opportunities/:id`.
+  - `requirements`: Highlighted teal callout box for *Technical Specifications & Exporter Eligibility*.
+  - `pdf_name` & `pdf_url`: Specification dossier card with 1-click *Download Document* action.
+  - `source_url` & `submission_portal`: Links to official e-procurement portals.
+  - `contact_email`: Clickable `mailto:` inquiry link under the Buyer Authority card.
+
+### B. Posting Compliance Guides (`KnowledgeArticle`)
+- **Location:** Django Admin (`/admin/trade/knowledgearticle/add/`)
+- **Field Reflection:**
+  - `title`, `category`, `region`: Main guide headline, topic pill, region tag, and category filter bar on `/knowledge`.
+  - `summary`: Concise preview snippet rendered under the title.
+  - `key_takeaways`: Prominent highlighted callout box for *Key Takeaways & Regulatory Checklist*.
+  - `body`: Step-by-step documentation and operating procedures (unlocked for Pro).
+  - `pdf_name` & `pdf_url`: Downloadable guidelines handbook PDF card.
+  - `source_url`: External link button to government circulars / official trade authority portals.
+
+
+---
+
+## 9. Verified Supplier Rating, Review & Real-Time Alerts Architecture
+
+### A. Post-Deal Agreement Trigger
+- **Automatic Pop-up:** As soon as mutual terms are agreed and a deal is closed (either via `LeadQualificationDeskModal` or upon accepting a quotation on `my-needs/$rfqId`), the rating modal (`RateSupplierModal`) pops up immediately for the buyer.
+- **Persistent Access:** Finalized deal desks and fulfilled quotes maintain an active "Rate Exporter & Award Trust Stars" button so buyers can re-open or adjust ratings at any time.
+
+### B. Product Catalog Integration (`/suppliers` & `/suppliers/:supplierId`)
+- **Product Card Rating Badge:** Every export product card renders the manufacturer's verified Trust Rating (`★ 4.9 (12)`).
+- **Direct Catalog Rating Action:** A dedicated `Rate` button on each card and inside the detailed product preview modal allows buyers to rate suppliers directly.
+- **Exporter Profile Reviews:** The dedicated supplier profile page (`/suppliers/:supplierId`) features a *Verified Exporter Reviews & Ratings* feed displaying partner ratings, feedback text, verified buyer company badges, and submission dates.
+
+### C. Automated Supplier Notification & Metric Calculation
+- **Backend Handlers:** Both `LeadQualificationDeskViewSet.submit_review` and `SupplierReviewViewSet.perform_create` automatically recalculate `rating_average` and `rating_count` on the exporter's `Profile`.
+- **Real-Time Notification:** Generates an immediate notification of type `supplier_review`:
+  - Recipient: Exporter Profile
+  - Sender: Buyer Profile
+  - Title: `⭐ New {rating}-Star Rating from {buyer_company}!`
+  - Message: Informs the supplier of their new star rating, reviewer comments, and trust score update.
+  - Deep-link: Points directly to their public exporter profile (`/suppliers/:id`).
+- **Notification Inbox:** Dedicated amber star icon and `Trust Rating & Review` badge on `/notifications`.

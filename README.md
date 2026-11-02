@@ -9,8 +9,8 @@ AABA provides an end-to-end trade lifecycle platform featuring:
 - **Masked Demand Generation**: Buyers post verified RFQs with HS codes, quantity, target price and destination ports while buyer contact details remain protected until a mutual quotation handshake is reached.
 - **Mutual Handshake Verification**: Direct buyer WhatsApp, phone, and email unblur automatically upon quote acceptance.
 - **Side-by-Side FOB / CIF Quoting**: Compare unit prices, landed value, production timelines, and sample offers without chasing spreadsheets.
-- **Pro Exporter Subscriptions**: Tiered monetization supporting single RFQ lead passes (₹499) and Monthly Pro unlimited access (₹4,999/mo).
-- **5-Stage Milestone Tracking**: Contract signed, production completed, inspection passed (SGS/BV), loaded on board (B/L), and port customs clearance.
+- **Pro Exporter Subscriptions**: Tiered monetization supporting single RFQ lead passes (₹999 + GST) and Pro subscriptions (Annual & Monthly) with Gold Shield verification.
+- **In-App Notification Engine**: Real-time alerts for requirement matching, quotations received, mutual acceptance handshakes, tender broadcasts, and anonymous catalog views.
 - **Trade Document Vault**: Centralized management for Proforma Invoices, Commercial Invoices, Certificates of Origin, SASO Saber certificates, and inspection reports.
 - **Payment & Compliance Tracking**: SWIFT reference tracking, escrow statuses, and ICEGATE e-BRC filing management for Indian export incentives.
 - **GCC Tender Opportunities**: Real-time access to public and private sector tenders across the Gulf and Africa with Pro specification downloads.
@@ -97,10 +97,9 @@ npx cap copy
 - `POST /api/auth/logout/` - Invalidate auth session
 - `GET /api/auth/user/` - Current authenticated user & company profile
 - `GET /api/profiles/` - List verified exporters and importers
+- `GET /api/profiles/me/` - Retrieve or update logged-in profile
 - `GET /api/rfq-requests/` - Live RFQ requirements
 - `GET /api/rfq-quotes/` - Quotes submitted by exporters
-- `GET /api/trade-orders/` - Active orders with milestone progress
-- `GET /api/order-milestones/` - Order milestones tracking
-- `GET /api/order-documents/` - Vault documents per order
+- `GET /api/supplier-catalog/` - Product catalog with MOQs & photos
 - `GET /api/arab-opportunities/` - GCC and African tender opportunities
 - `GET /api/knowledge-articles/` - Trade compliance knowledge base

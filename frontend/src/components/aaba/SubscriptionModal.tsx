@@ -1,4 +1,6 @@
-import { useState } from "react";
+
+import { useState, useEffect } from "react";
+import { launchRazorpayPayment } from "@/lib/razorpay";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { djangoApi } from "@/lib/api";
@@ -26,28 +28,49 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
+import { CompleteProfileModal } from "@/components/aaba/CompleteProfileModal";
+import { AddProductModal } from "@/components/aaba/AddProductModal";
+import { getProfileCompleteness, isSupplierReadyToQuote } from "@/lib/aaba";
+
 interface SubscriptionModalProps {
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
   trigger?: React.ReactNode;
   /** If set, pre-selects a plan tab when opening */
-  defaultPlan?: "single" | "monthly";
+  defaultPlan?: "single" | "annual" | "monthly";
+  rfqId?: string;
+  rfqTitle?: string;
+  onLeadUnlocked?: () => void;
 }
 
-const MONTHLY_PRICE = 4999; // ₹ per month
-const SINGLE_PRICE = 499; // ₹ per single RFQ lead
+const ANNUAL_PRICE = 9999; // ₹ per year (first 100 customers)
+const REGULAR_ANNUAL_PRICE = 15000; // ₹ per year (after first 100 customers)
+const SINGLE_PRICE = 999; // ₹ per single RFQ lead
 
 export function SubscriptionModal({
   open,
   onOpenChange,
   trigger,
-  defaultPlan = "monthly",
+  defaultPlan = "annual",
+  rfqId,
+  rfqTitle,
+  onLeadUnlocked,
 }: SubscriptionModalProps) {
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
   const [loading, setLoading] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<"single" | "monthly">(defaultPlan);
+  const [selectedPlan, setSelectedPlan] = useState<"single" | "annual" | "monthly">(
+    defaultPlan === "monthly" ? "annual" : defaultPlan,
+  );
+
+  useEffect(() => {
+    if (open) {
+      setSelectedPlan(defaultPlan === "monthly" ? "annual" : defaultPlan);
+    }
+  }, [open, defaultPlan]);
   const [internalOpen, setInternalOpen] = useState(false);
+  const [compulsoryProfileOpen, setCompulsoryProfileOpen] = useState(false);
+  const [compulsoryProductOpen, setCompulsoryProductOpen] = useState(false);
 
   const isControlled = open !== undefined;
   const showModal = isControlled ? open : internalOpen;
@@ -55,47 +78,121 @@ export function SubscriptionModal({
 
   const isSubscribed = Boolean(profile?.is_subscribed);
 
-  async function handleSubscribe(plan: "single" | "monthly") {
-    if (!profile) return;
-    setLoading(true);
+  async function checkCatalogCount(): Promise<number> {
+    if (!profile?.id) return 0;
     try {
-      const expiresAt = new Date(
-        Date.now() + (plan === "monthly" ? 30 : 7) * 24 * 60 * 60 * 1000,
-      ).toISOString();
+      const { data } = await djangoApi
+        .from("supplier_catalog")
+        .select("id")
+        .eq("supplier_id", profile.id);
+      return data?.length ?? 0;
+    } catch {
+      return 0;
+    }
+  }
 
-      const { error } = await djangoApi
-        .from("profiles")
-        .update({
-          is_subscribed: true,
-          subscription_plan: plan,
-          subscription_expires_at: expiresAt,
-        })
-        .eq("id", profile.id);
+  async function handleSubscribe(plan: "single" | "annual" | "monthly") {
+    if (!profile) return;
 
-      if (error) throw error;
-
-      await queryClient.invalidateQueries();
-
-      if (plan === "monthly") {
-        toast.success("🎉 Monthly Pro activated!", {
-          description:
-            "Full access to Knowledge, Tenders, Quotations & recommended first to buyers.",
-        });
-      } else {
-        toast.success("✅ Single RFQ lead unlocked!", {
-          description: "Buyer contact details for this RFQ are now visible.",
-        });
+    if (plan === "single") {
+      if (profile.role === "supplier") {
+        const { ready, missingFields } = isSupplierReadyToQuote(profile);
+        if (!ready) {
+          toast.error("Profile Incomplete: GST & PAN Required", {
+            description: `Please complete your profile (${missingFields.join(", ")}) before purchasing single leads to quote.`,
+          });
+          setShowModal(false);
+          setCompulsoryProfileOpen(true);
+          return;
+        }
       }
-      setShowModal(false);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to activate subscription");
-    } finally {
-      setLoading(false);
+    }
+
+    setLoading(true);
+    setShowModal(false); // Close dialog so Radix modal focus trap doesn't block Razorpay
+    const targetPlan = plan === "single" ? "single" : "annual";
+
+    await launchRazorpayPayment({
+      plan: targetPlan,
+      rfqId,
+      rfqTitle,
+      profile,
+      queryClient,
+      onSuccess: async () => {
+        setLoading(false);
+        if (targetPlan === "single") {
+          onLeadUnlocked?.();
+          toast.success("Single Buy Lead Unlocked!", {
+            description: `Payment verified. You can now submit your quotation for ${rfqTitle ? `'${rfqTitle}'` : "this requirement"}.`,
+          });
+        } else {
+          const completeness = getProfileCompleteness(profile);
+          const productCount = await checkCatalogCount();
+
+          if (!completeness.isComplete) {
+            toast.success("Pro Annual Subscription activated — Gold Shield awarded!", {
+              description: "Please complete your compulsory business compliance details (WhatsApp, GST, PAN).",
+            });
+            setCompulsoryProfileOpen(true);
+          } else if (productCount < 3) {
+            toast.success("Pro Annual Subscription activated — Gold Shield awarded!", {
+              description: `Add your 3 compulsory export catalog products (${productCount}/3 added).`,
+            });
+            setCompulsoryProductOpen(true);
+          } else {
+            toast.success("Pro Annual Subscription activated — Gold Shield awarded!", {
+              description: "Gold Shield trust mark active. Unlimited quoting on all RFQs, trade opportunities, and knowledge hub unlocked.",
+            });
+          }
+        }
+      },
+      onDismiss: () => {
+        setLoading(false);
+      },
+      onError: () => {
+        setLoading(false);
+      },
+    });
+  }
+
+  async function handleProfileCompleteSuccess() {
+    await queryClient.invalidateQueries();
+    const productCount = await checkCatalogCount();
+    if (productCount < 3) {
+      toast.info(`Next step: Add your 3 compulsory export products (${productCount}/3 added) to activate your catalog.`);
+      setCompulsoryProductOpen(true);
+    } else {
+      toast.success("Account setup completed. Your business profile and catalog are active.");
     }
   }
 
   return (
-    <Dialog open={showModal} onOpenChange={setShowModal}>
+    <>
+      {profile && (
+        <CompleteProfileModal
+          open={compulsoryProfileOpen}
+          onOpenChange={setCompulsoryProfileOpen}
+          profile={profile}
+          compulsory={true}
+          onSuccess={handleProfileCompleteSuccess}
+        />
+      )}
+      {profile && (
+        <AddProductModal
+          open={compulsoryProductOpen}
+          onOpenChange={setCompulsoryProductOpen}
+          supplierId={profile.id}
+          onSuccess={async () => {
+            await queryClient.invalidateQueries();
+            const productCount = await checkCatalogCount();
+            if (productCount >= 3) {
+              setCompulsoryProductOpen(false);
+              toast.success("Catalog setup complete. All 3 required export products are published.");
+            }
+          }}
+        />
+      )}
+      <Dialog open={showModal} onOpenChange={setShowModal}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
       <DialogContent className="border-border/80 p-0 overflow-hidden bg-card max-h-[92dvh] sm:max-h-[88dvh] flex flex-col gap-0 w-[calc(100%-1.25rem)] sm:w-full max-w-md sm:max-w-lg [&_[data-slot=dialog-close]]:text-white/80 [&_[data-slot=dialog-close]]:bg-white/10 [&_[data-slot=dialog-close]]:hover:bg-white/20 [&_[data-slot=dialog-close]]:hover:text-white">
         {/* Header — compact, never scrolls */}
@@ -117,24 +214,15 @@ export function SubscriptionModal({
           <DialogTitle className="mt-2 font-display text-base sm:text-lg font-bold text-white leading-tight">
             {isSubscribed
               ? "Manage Your Pro Subscription"
-              : "View buyer contact details — choose a plan"}
+              : "Unlock Gold Shield Verification & Buyer Contacts"}
           </DialogTitle>
           <DialogDescription className="mt-0.5 text-[11px] sm:text-xs text-white/70 leading-normal">
-            Unlock buyer contacts, live tenders & knowledge hub.
+            Earn the prestigious Gold Shield badge, unlock direct buyer WhatsApp contacts & quote on live tenders.
           </DialogDescription>
         </div>
 
         {/* Scrollable body — min-h-0 is critical for flex scroll on mobile */}
         <div className="overflow-y-auto flex-1 min-h-0 p-3 sm:p-4">
-          {/* Social proof */}
-          {!isSubscribed && (
-            <div className="mb-3 flex items-center gap-2 rounded-lg bg-muted border border-border px-2.5 py-1.5 text-[11px] sm:text-xs text-foreground">
-              <Users className="size-3.5 text-saffron shrink-0" />
-              <span>
-                <b>1,247 exporters</b> consumed AABA Pro leads in the last 30 days
-              </span>
-            </div>
-          )}
           {isSubscribed ? (
             /* ── Active subscriber view ── */
             <div className="space-y-4">
@@ -142,9 +230,9 @@ export function SubscriptionModal({
                 <ShieldCheck className="size-5 text-emerald-500 mt-0.5 shrink-0" />
                 <div>
                   <p className="font-semibold text-sm">
-                    {profile?.subscription_plan === "monthly"
-                      ? "Monthly Pro — ₹4,999/month"
-                      : "Single RFQ Plan — ₹499"}
+                    {profile?.subscription_plan === "single"
+                      ? "Single RFQ Lead Pass — ₹999 + GST"
+                      : "AABA Pro Annual — ₹9,999/year"}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
                     You have full access to buyer contacts, quotation sending, tenders, and
@@ -180,7 +268,7 @@ export function SubscriptionModal({
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-display text-sm sm:text-base font-bold text-foreground">
-                    Single RFQ Lead
+                    Single Buyer / RFQ Lead
                   </p>
                   {selectedPlan === "single" && (
                     <span className="shrink-0 size-4.5 sm:size-5 flex items-center justify-center rounded-full bg-primary text-white text-[10px] font-bold">
@@ -188,78 +276,93 @@ export function SubscriptionModal({
                     </span>
                   )}
                 </div>
-                <div className="mt-1 flex items-baseline gap-1">
+                <div className="mt-1 flex items-baseline gap-1.5">
                   <span className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
-                    ₹{SINGLE_PRICE}
+                    ₹{SINGLE_PRICE.toLocaleString("en-IN")}
                   </span>
-                  <span className="text-xs text-muted-foreground">per lead</span>
+                  <span className="text-xs text-muted-foreground">+ GST per lead</span>
                 </div>
                 <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                  Unlock buyer contact for <em>one specific RFQ</em>. Pay only when interested.
+                  Unlock quotation access for <em>one specific requirement</em>. Pay only when you want to quote on that exact lead.
                 </p>
                 <ul className="mt-2.5 space-y-1 text-[11px] sm:text-xs text-foreground">
                   {[
-                    "View buyer name, phone & email",
-                    "Send one quotation on this RFQ",
-                    "WhatsApp direct chat enabled",
-                  ].map((f) => (
+                    "Quotation access unlocked for this specific requirement",
+                    "Direct buyer WhatsApp & contact details unmasked if quote is accepted",
+                    "No Gold Shield or Pro subscription access",
+                    "No access to trade opportunities or knowledge articles",
+                  ].map((f, i) => (
                     <li key={f} className="flex items-center gap-1.5">
-                      <Check className="size-3.5 text-primary shrink-0" />
-                      <span>{f}</span>
+                      {i < 2 ? (
+                        <Check className="size-3.5 text-primary shrink-0" />
+                      ) : (
+                        <Lock className="size-3.5 text-muted-foreground/70 shrink-0" />
+                      )}
+                      <span className={i >= 2 ? "text-muted-foreground" : ""}>{f}</span>
                     </li>
                   ))}
                 </ul>
               </button>
 
-              {/* ── Card 2: Monthly Pro ── */}
+              {/* ── Card 2: Annual Pro ── */}
               <div className="relative pt-2.5">
-                {/* Best value badge */}
+                {/* Early bird offer badge */}
                 <div className="absolute top-0 right-3 z-10">
                   <span className="inline-flex items-center gap-1 rounded-full bg-saffron px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-navy-dark shadow-xs whitespace-nowrap">
-                    <Star className="size-2.5 fill-current" /> Best Value — Save 70%
+                    <Star className="size-2.5 fill-current" /> Early Bird • First 100 Customers
                   </span>
                 </div>
 
                 <button
                   type="button"
-                  onClick={() => setSelectedPlan("monthly")}
+                  onClick={() => setSelectedPlan("annual")}
                   className={cn(
                     "relative w-full text-left rounded-xl border-2 p-3.5 sm:p-4 transition-all cursor-pointer",
-                    selectedPlan === "monthly"
+                    selectedPlan === "annual" || selectedPlan === "monthly"
                       ? "border-saffron bg-saffron/5 ring-2 ring-saffron/20"
                       : "border-border hover:border-saffron/50 hover:bg-muted/50",
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
                     <div>
-                      <p className="font-display text-sm sm:text-base font-bold text-foreground">
-                        AABA Pro Monthly
-                      </p>
-                      <p className="text-[10px] sm:text-[11px] text-muted-foreground">
-                        Full access · Recommended to buyers
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <p className="font-display text-sm sm:text-base font-bold text-foreground">
+                          AABA Pro Annual Plan
+                        </p>
+                        <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
+                          <ShieldCheck className="size-3 fill-amber-500/20 text-amber-500" /> Gold Shield Badge
+                        </span>
+                      </div>
+                      <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
+                        Includes official Gold Shield trust mark · Recommended first to international buyers
                       </p>
                     </div>
-                    {selectedPlan === "monthly" && (
+                    {(selectedPlan === "annual" || selectedPlan === "monthly") && (
                       <span className="shrink-0 size-4.5 sm:size-5 flex items-center justify-center rounded-full bg-saffron text-navy-dark text-[10px] font-bold">
                         ✓
                       </span>
                     )}
                   </div>
-                  <div className="mt-1 flex items-baseline gap-1.5">
+                  <div className="mt-1 flex flex-wrap items-baseline gap-1.5">
                     <span className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
-                      ₹{MONTHLY_PRICE.toLocaleString("en-IN")}
+                      ₹{ANNUAL_PRICE.toLocaleString("en-IN")}
                     </span>
-                    <span className="text-xs text-muted-foreground">/ month</span>
-                    <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                      ₹167/day
+                    <span className="text-xs text-muted-foreground">+ GST / year</span>
+                    <span className="text-[11px] text-muted-foreground line-through ml-1">
+                      ₹{REGULAR_ANNUAL_PRICE.toLocaleString("en-IN")}/yr
                     </span>
                   </div>
+                  <p className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-1">
+                    Special ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/- + GST for first 100 customers (₹{REGULAR_ANNUAL_PRICE.toLocaleString("en-IN")}/- + GST afterward)
+                  </p>
                   <ul className="mt-2.5 space-y-1 text-[11px] sm:text-xs text-foreground">
                     {[
-                      "Unlimited buyer contact reveals & WhatsApp",
-                      "Send FOB & CIF quotations directly",
-                      "Recommended FIRST to international buyers",
-                      "Full Knowledge Hub access & Live Tenders",
+                      "Exclusive Gold Shield trust badge on your profile & products",
+                      "Recommended FIRST to international buyers & top placement",
+                      "Unlimited buyer contact reveals & WhatsApp chat",
+                      "Send FOB & CIF quotations directly on open RFQs",
+                      "Full Knowledge Hub access & Live GCC/Africa Tenders",
+                      "Complete 1 year validity & priority support",
                     ].map((f) => (
                       <li key={f} className="flex items-center gap-1.5">
                         <Check className="size-3.5 text-saffron shrink-0" />
@@ -280,7 +383,7 @@ export function SubscriptionModal({
               size="lg"
               className={cn(
                 "w-full h-11 text-xs sm:text-sm font-bold shadow-md cursor-pointer transition-all",
-                selectedPlan === "monthly"
+                selectedPlan === "annual" || selectedPlan === "monthly"
                   ? "bg-saffron text-navy-dark hover:bg-saffron/90"
                   : "bg-primary text-primary-foreground hover:bg-primary/90",
               )}
@@ -289,25 +392,26 @@ export function SubscriptionModal({
             >
               {loading ? (
                 "Activating…"
-              ) : selectedPlan === "monthly" ? (
+              ) : selectedPlan === "annual" || selectedPlan === "monthly" ? (
                 <>
-                  Buy Now — ₹{MONTHLY_PRICE.toLocaleString("en-IN")}/mo
+                  Buy Now — ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr + GST
                   <ArrowRight className="ml-1.5 size-4" />
                 </>
               ) : (
                 <>
-                  Buy Now — ₹{SINGLE_PRICE} per lead
+                  Buy Now — ₹{SINGLE_PRICE.toLocaleString("en-IN")}/lead + GST
                   <ArrowRight className="ml-1.5 size-4" />
                 </>
               )}
             </Button>
             <p className="text-center text-[10px] text-muted-foreground">
-              *GST @18% on all services · Instant activation · 14-day refund guarantee
+              *GST applicable · Instant activation · 1-year full platform access
             </p>
           </div>
         )}
       </DialogContent>
     </Dialog>
+    </>
   );
 }
 
@@ -367,27 +471,21 @@ export function SubscriptionGate({
         <h2 className="mt-3 font-display text-2xl font-bold">{title}</h2>
         <p className="mt-2 max-w-sm text-sm text-muted-foreground leading-relaxed">{description}</p>
 
-        {/* Stats row */}
-        <div className="mt-5 flex items-center gap-1.5 text-xs text-muted-foreground">
-          <Users className="size-3.5" />
-          <span>1,247 exporters already subscribed this month</span>
-        </div>
-
-        <div className="mt-5 w-full max-w-sm space-y-3">
+        <div className="mt-6 w-full max-w-sm space-y-3">
           <Button
             size="lg"
             className="w-full bg-saffron text-saffron-foreground hover:bg-saffron/90 font-bold shadow-lg cursor-pointer"
             onClick={() => setModalOpen(true)}
           >
             <Crown className="mr-2 size-4 fill-current" />
-            Unlock {featureName} — ₹{MONTHLY_PRICE.toLocaleString("en-IN")}/mo
+            Unlock {featureName} — ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr
           </Button>
           <button
             type="button"
             onClick={() => setModalOpen(true)}
             className="block w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 cursor-pointer transition-colors"
           >
-            Or buy a single lead for ₹{SINGLE_PRICE} →
+            Or buy a single lead for ₹{SINGLE_PRICE.toLocaleString("en-IN")} →
           </button>
         </div>
 
@@ -409,7 +507,7 @@ export function SubscriptionGate({
         </div>
       </div>
 
-      <SubscriptionModal open={modalOpen} onOpenChange={setModalOpen} defaultPlan="monthly" />
+      <SubscriptionModal open={modalOpen} onOpenChange={setModalOpen} defaultPlan="annual" />
     </div>
   );
 }
@@ -425,45 +523,7 @@ export function SubscriptionBanner({ className }: { className?: string }) {
 
   const isSubscribed = Boolean(profile?.is_subscribed);
 
-  if (isSubscribed) {
-    return (
-      <div
-        className={cn(
-          "surface relative overflow-hidden p-5 border-l-4 border-l-saffron bg-gradient-to-r from-saffron/10 via-card to-card",
-          className,
-        )}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="flex size-10 items-center justify-center rounded-xl bg-saffron text-saffron-foreground shadow-sm">
-              <Crown className="size-5 fill-current" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <p className="font-display font-bold text-base">Exporter Pro Active</p>
-                <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                  Recommended to Buyers
-                </span>
-              </div>
-              <p className="text-xs text-muted-foreground">
-                Your profile is prioritised to African & Arab importers. Quotations, Tenders &
-                Knowledge unlocked.
-              </p>
-            </div>
-          </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setOpen(true)}
-            className="cursor-pointer"
-          >
-            Manage Plan
-          </Button>
-        </div>
-        <SubscriptionModal open={open} onOpenChange={setOpen} />
-      </div>
-    );
-  }
+  if (isSubscribed) return null;
 
   return (
     <div
@@ -483,16 +543,16 @@ export function SubscriptionBanner({ className }: { className?: string }) {
                 Upgrade to Pro — Get Recommended First to Buyers
               </p>
               <span className="rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400 shrink-0">
-                ₹{MONTHLY_PRICE.toLocaleString("en-IN")}/mo
+                ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr + GST
               </span>
             </div>
             <p className="mt-1 text-xs text-muted-foreground leading-relaxed max-w-2xl">
               Free plan: view requirements only.{" "}
               <strong>
                 Subscribe to send quotations, view live GCC tenders, access the Knowledge Hub, and
-                be recommended first to importers.
+                be recommended first to importers (₹9,999/- + GST/yr for first 100 members, ₹15,000/- + GST after).
               </strong>{" "}
-              Or buy a single lead for ₹{SINGLE_PRICE}.
+              Or buy a single lead for ₹{SINGLE_PRICE.toLocaleString("en-IN")} + GST.
             </p>
           </div>
         </div>
