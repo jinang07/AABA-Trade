@@ -25,6 +25,7 @@ class Profile(models.Model):
     state = models.CharField(max_length=100, blank=True, default='')
     phone = models.CharField(max_length=50, blank=True, default='')
     whatsapp = models.CharField(max_length=50, blank=True, default='')
+    company_registration_number = models.CharField(max_length=100, blank=True, default='')
     gst_number = models.CharField(max_length=50, blank=True, default='')
     pan_number = models.CharField(max_length=50, blank=True, default='')
     about = models.TextField(blank=True, default='')

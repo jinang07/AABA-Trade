@@ -31,7 +31,6 @@ build/
 android/app/build/
 android/.gradle/
 *.apk
-!frontend/public/app-debug.apk
 *.aab
 captures/
 .externalNativeBuild

@@ -9,7 +9,7 @@ import { Haptics, NotificationType } from "@capacitor/haptics";
 import { toast } from "sonner";
 import { djangoApi } from "./api";
 
-export const NOTIFICATION_CHANNEL_ID = "aaba_trade_alerts";
+export const NOTIFICATION_CHANNEL_ID = "aaba_trade_alerts_v2";
 
 let listenersRegistered = false;
 
@@ -23,6 +23,9 @@ export function playNotificationSound() {
     const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
     if (!AudioContextClass) return;
     const ctx = new AudioContextClass();
+    if (ctx.state === "suspended") {
+      ctx.resume().catch(() => {});
+    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
@@ -59,6 +62,9 @@ export async function triggerHapticAlert() {
  * Configure Android Push Notification Channel with HIGH IMPORTANCE
  * High importance is strictly required on Android 8+ for notifications to
  * pop up as a heads-up banner over other apps when the app is in background or closed.
+ *
+ * NOTE: Do NOT pass `sound: "default"`. Capacitor looks for `res/raw/default` when `sound` is provided.
+ * Leaving `sound` omitted allows Android OS to assign the phone's actual default notification ringtone.
  */
 export async function setupPushNotificationChannel() {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") {
@@ -66,18 +72,25 @@ export async function setupPushNotificationChannel() {
   }
 
   try {
+    // Delete legacy channel with broken sound configuration if it exists
+    try {
+      await PushNotifications.deleteChannel({ id: "aaba_trade_alerts" });
+    } catch {
+      // Ignore cleanup error if channel does not exist
+    }
+
+    // Create fresh channel. Without `sound` specified, Android uses Settings.System.DEFAULT_NOTIFICATION_URI
     await PushNotifications.createChannel({
       id: NOTIFICATION_CHANNEL_ID,
       name: "AABA Trade Alerts",
       description: "Critical notifications for RFQs, quotations, counter-offers, and deal acceptance",
-      importance: 5, // IMPORTANCE_HIGH (Heads-up pop-up alert)
+      importance: 5, // IMPORTANCE_HIGH (Heads-up pop-up alert + sound)
       visibility: 1, // VISIBILITY_PUBLIC
-      sound: "default",
       vibration: true,
       lights: true,
       lightColor: "#D4AF37", // Gold brand accent
     });
-    console.log("[PushNotifications] Channel created successfully:", NOTIFICATION_CHANNEL_ID);
+    console.log("[PushNotifications] Channel created successfully with default sound:", NOTIFICATION_CHANNEL_ID);
   } catch (err) {
     console.warn("[PushNotifications] Failed to create notification channel:", err);
   }

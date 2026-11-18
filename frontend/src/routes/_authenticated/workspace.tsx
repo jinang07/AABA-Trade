@@ -1,3 +1,4 @@
+import { AppSplashScreen } from "@/components/aaba/AppSplashScreen";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
@@ -68,7 +69,7 @@ function Overview() {
 
   const supplierProductCount = supplierCatalog.length;
 
-  const { data } = useQuery({
+  const { data, isLoading: isOverviewLoading } = useQuery({
     enabled: !!profile,
     queryKey: ["overview", profile?.id, profile?.role],
     refetchInterval: 15000,
@@ -127,6 +128,10 @@ function Overview() {
     },
   });
 
+  if (isOverviewLoading && !data) {
+    return <AppSplashScreen inline message="AUTHENTICATING" />;
+  }
+
   const rfqCount = data?.totalRfqCount ?? 0;
   const userTier = getTrustTier(profile, isSupplier ? undefined : rfqCount);
 
@@ -174,7 +179,7 @@ function Overview() {
                 Complete Your Profile ({completeness.percentage}% Complete)
               </p>
               <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                Complete company details, contact person, and location to become a Verified Buyer.
+                Complete company details, company registration number, contact person, and location to become a Verified Buyer and post RFQs.
               </p>
             </div>
           </div>

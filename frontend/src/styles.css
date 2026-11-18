@@ -287,6 +287,7 @@
   box-shadow: var(--shadow-panel);
   min-width: 0;
   max-width: 100%;
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease;
 }
 
 @utility hero-navy {
@@ -294,21 +295,47 @@
   color: var(--color-navy-foreground);
 }
 
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
 /* Smooth Page Transitions & Route Transitions */
 @keyframes pageFadeSlide {
   0% {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(6px) scale(0.998);
   }
   100% {
     opacity: 1;
-    transform: translateY(0);
+    transform: translateY(0) scale(1);
   }
 }
 
 .page-enter-smooth {
-  animation: pageFadeSlide 0.22s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pageFadeSlide 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform;
+}
+
+/* Tactile press on interactive cards */
+.hover\:shadow-lift {
+  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.2s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.18s ease;
+}
+
+.hover\:shadow-lift:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-lift);
+}
+
+.hover\:shadow-lift:active {
+  transform: translateY(0) scale(0.992);
+  transition-duration: 0.08s;
 }
 
 @keyframes routeProgressBar {

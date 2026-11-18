@@ -109,9 +109,46 @@ function PostRfq() {
 
     if (completeness && !completeness.isComplete) {
       toast.error("Profile completion required", {
-        description: `Please complete your profile (${completeness.percentage}% complete) before posting requirements.`,
+        description: `Please complete your profile (${completeness.percentage}% complete) including Company Registration Number before posting requirements.`,
       });
       setCompleteProfileOpen(true);
+      return;
+    }
+
+    if (!form.product_title.trim()) {
+      toast.error("Please enter a product title.");
+      return;
+    }
+    if (!form.product_description.trim()) {
+      toast.error("Please enter a description.");
+      return;
+    }
+    if (!form.hs_code.trim()) {
+      toast.error("Please enter the HS code.");
+      return;
+    }
+    if (!form.quantity || Number(form.quantity) <= 0) {
+      toast.error("Please enter a valid quantity.");
+      return;
+    }
+    if (!form.target_price || Number(form.target_price) <= 0) {
+      toast.error("Please enter a target price.");
+      return;
+    }
+    if (!form.destination_port.trim()) {
+      toast.error("Please enter a destination port.");
+      return;
+    }
+    if (!form.destination_country.trim()) {
+      toast.error("Please enter a destination country.");
+      return;
+    }
+    if (!form.delivery_timeline.trim()) {
+      toast.error("Please select or enter delivery timeline.");
+      return;
+    }
+    if (!form.quality_specs.trim()) {
+      toast.error("Please enter quality specifications.");
       return;
     }
 
@@ -119,18 +156,18 @@ function PostRfq() {
     try {
       const { error } = await djangoApi.from("rfq_requests").insert({
         buyer_id: profile.id,
-        product_title: form.product_title,
-        product_description: form.product_description,
-        hs_code: form.hs_code,
+        product_title: form.product_title.trim(),
+        product_description: form.product_description.trim(),
+        hs_code: form.hs_code.trim(),
         industry_category: form.industry_category,
         quantity: Number(form.quantity),
         unit: form.unit,
-        quality_specs: form.quality_specs,
+        quality_specs: form.quality_specs.trim(),
         incoterm: form.incoterm,
-        destination_port: form.destination_port,
-        destination_country: form.destination_country,
-        delivery_timeline: form.delivery_timeline || form.destination_country || "Within 30 days",
-        target_price: form.target_price ? Number(form.target_price) : null,
+        destination_port: form.destination_port.trim(),
+        destination_country: form.destination_country.trim(),
+        delivery_timeline: form.delivery_timeline.trim(),
+        target_price: Number(form.target_price),
       });
       if (error) throw error;
       toast.success("Requirement published to verified Indian exporters!");
@@ -239,7 +276,9 @@ function PostRfq() {
         <div className="rounded-xl border border-amber-500/30 bg-amber-500/10 p-3.5 flex items-center justify-between gap-3 text-xs">
           <div className="flex items-center gap-2 text-amber-800 dark:text-amber-300">
             <AlertCircle className="size-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <span>Your profile is {completeness.percentage}% complete. Complete it to avoid publishing delays.</span>
+            <span>
+              Profile completion required: Your profile is {completeness.percentage}% complete. Please complete your profile details (including Company Registration Number) before submitting requirements.
+            </span>
           </div>
           <Button
             size="sm"
@@ -254,7 +293,9 @@ function PostRfq() {
 
       <form onSubmit={submit} className="surface space-y-5 p-6 rounded-xl border border-border/70">
         <div className="space-y-2">
-          <Label htmlFor="title">Product title</Label>
+          <Label htmlFor="title">
+            Product title <span className="text-destructive">*</span>
+          </Label>
           <Input
             id="title"
             value={form.product_title}
@@ -264,34 +305,42 @@ function PostRfq() {
           />
         </div>
         <div className="space-y-2">
-          <Label htmlFor="desc">Description</Label>
+          <Label htmlFor="desc">
+            Description & Application <span className="text-destructive">*</span>
+          </Label>
           <Textarea
             id="desc"
             value={form.product_description}
             onChange={(e) => set("product_description", e.target.value)}
             rows={3}
             placeholder="Provide specific sizing, packaging preferences, and quality criteria..."
+            required
           />
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <div className="space-y-2">
-            <Label htmlFor="hs">HS code</Label>
+            <Label htmlFor="hs">
+              HS code <span className="text-destructive">*</span>
+            </Label>
             <Input
               id="hs"
               value={form.hs_code}
               onChange={(e) => set("hs_code", e.target.value)}
               placeholder="e.g. 6907.21"
+              required
             />
           </div>
           <Select
             id="cat"
-            label="Industry"
+            label="Industry *"
             value={form.industry_category}
             onChange={(v) => set("industry_category", v)}
             options={INDUSTRIES}
           />
           <div className="space-y-2">
-            <Label htmlFor="qty">Quantity</Label>
+            <Label htmlFor="qty">
+              Quantity <span className="text-destructive">*</span>
+            </Label>
             <Input
               id="qty"
               type="number"
@@ -299,59 +348,72 @@ function PostRfq() {
               step="any"
               value={form.quantity}
               onChange={(e) => set("quantity", e.target.value)}
+              required
             />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-3">
           <Select
             id="unit"
-            label="Unit"
+            label="Unit *"
             value={form.unit}
             onChange={(v) => set("unit", v)}
             options={UNITS}
           />
           <Select
             id="inco"
-            label="Incoterm"
+            label="Incoterm *"
             value={form.incoterm}
             onChange={(v) => set("incoterm", v)}
             options={INCOTERMS}
           />
           <div className="space-y-2">
-            <Label htmlFor="target">Target price (USD)</Label>
+            <Label htmlFor="target">
+              Target price (USD) <span className="text-destructive">*</span>
+            </Label>
             <Input
               id="target"
               type="number"
+              min="1"
               step="any"
               value={form.target_price}
               onChange={(e) => set("target_price", e.target.value)}
               placeholder="e.g. 1500"
+              required
             />
           </div>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="port">Destination port</Label>
+            <Label htmlFor="port">
+              Destination port <span className="text-destructive">*</span>
+            </Label>
             <Input
               id="port"
               value={form.destination_port}
               onChange={(e) => set("destination_port", e.target.value)}
               placeholder="Jebel Ali, Dubai / Alexandria"
+              required
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="country">Destination country</Label>
+            <Label htmlFor="country">
+              Destination country <span className="text-destructive">*</span>
+            </Label>
             <Input
               id="country"
               value={form.destination_country}
               onChange={(e) => set("destination_country", e.target.value)}
               placeholder="United Arab Emirates / Egypt / Saudi Arabia"
+              required
             />
           </div>
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="timeline">Delivery Timeline</Label>
+          <Label htmlFor="timeline">
+            Delivery Timeline <span className="text-destructive">*</span>
+          </Label>
           <Input
             id="timeline"
             value={form.delivery_timeline}
@@ -379,13 +441,16 @@ function PostRfq() {
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="specs">Quality specifications</Label>
+          <Label htmlFor="specs">
+            Quality specifications <span className="text-destructive">*</span>
+          </Label>
           <Textarea
             id="specs"
             value={form.quality_specs}
             onChange={(e) => set("quality_specs", e.target.value)}
             rows={2}
             placeholder="Water absorption <0.5%, SASO Saber certificate required"
+            required
           />
         </div>
         <div className="flex items-center gap-3 pt-2">

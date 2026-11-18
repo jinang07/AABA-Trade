@@ -577,11 +577,28 @@ function LiveRfqs() {
       </div>
 
       {isLoading && (
-        <p className="text-sm text-muted-foreground">Loading verified buyer requirements…</p>
+        <div className="grid gap-4 lg:grid-cols-2 min-w-0">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="surface p-5 sm:p-6 rounded-2xl animate-pulse space-y-4">
+              <div className="flex justify-between items-center">
+                <div className="h-5 bg-muted rounded-md w-1/3" />
+                <div className="h-5 bg-muted rounded-full w-20" />
+              </div>
+              <div className="space-y-2">
+                <div className="h-6 bg-muted rounded-md w-3/4" />
+                <div className="h-4 bg-muted rounded-md w-full" />
+              </div>
+              <div className="pt-2 flex justify-between items-center border-t border-border/50">
+                <div className="h-4 bg-muted rounded-md w-1/4" />
+                <div className="h-4 bg-muted rounded-md w-1/5" />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       {/* RFQ Cards Grid */}
-      <div className="grid gap-4 lg:grid-cols-2 min-w-0">
+      <div className={cn("grid gap-4 lg:grid-cols-2 min-w-0", isLoading && "hidden")}>
         {filteredRfqs.map((r) => {
           const matched = isRfqMatched(r);
           const isFulfilled = r.status === "fulfilled" || r.status === "fulfillment";

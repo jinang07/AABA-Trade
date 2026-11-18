@@ -161,11 +161,33 @@ class RFQQuoteSerializer(serializers.ModelSerializer):
     buyer_country = serializers.CharField(source='rfq.buyer.country', read_only=True)
     buyer_id = serializers.CharField(source='rfq.buyer.id', read_only=True)
     total_value = serializers.SerializerMethodField()
+    active_negotiation = serializers.SerializerMethodField()
 
     def get_total_value(self, obj):
         if obj.unit_price is not None and obj.rfq and obj.rfq.quantity:
             return round(float(obj.unit_price) * float(obj.rfq.quantity), 2)
         return obj.total_value
+
+    def get_active_negotiation(self, obj):
+        desk = obj.lead_desks.order_by('-updated_at').first()
+        if not desk and obj.rfq_id and obj.supplier_id:
+            desk = LeadQualificationDesk.objects.filter(rfq_id=obj.rfq_id, supplier_id=obj.supplier_id).order_by('-updated_at').first()
+        if not desk:
+            return None
+        return {
+            'id': str(desk.id),
+            'status': desk.status,
+            'counter_status': desk.counter_status,
+            'last_counter_by': desk.last_counter_by,
+            'last_counter_type': desk.last_counter_type,
+            'last_counter_summary': desk.last_counter_summary,
+            'last_counter_price': desk.last_counter_price,
+            'last_counter_currency': desk.last_counter_currency,
+            'agreed_price': desk.agreed_price,
+            'agreed_currency': desk.agreed_currency,
+            'is_negotiating': (desk.status == 'under_negotiation' or desk.counter_status == 'pending'),
+            'is_agreed': (desk.status == 'terms_agreed' or desk.counter_status == 'accepted'),
+        }
 
     class Meta:
         model = RFQQuote
@@ -175,7 +197,8 @@ class RFQQuoteSerializer(serializers.ModelSerializer):
             'price_incoterm', 'port_of_loading', 'production_days',
             'sample_offer', 'notes', 'status', 'created_at',
             'rfq_product_title', 'rfq_quantity', 'rfq_unit', 'rfq_incoterm',
-            'rfq_status', 'buyer_company_name', 'buyer_country', 'buyer_id'
+            'rfq_status', 'buyer_company_name', 'buyer_country', 'buyer_id',
+            'active_negotiation'
         ]
 
 class RFQUnlockSerializer(serializers.ModelSerializer):

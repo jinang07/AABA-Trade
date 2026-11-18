@@ -128,14 +128,16 @@ export async function launchRazorpayPayment({
           upi: true,
           card: true,
           netbanking: true,
-          wallet: false,
-          emi: false,
-          paylater: false,
+          wallet: true,
+          emi: true,
+          paylater: true,
         },
         notes: {
           plan,
           rfq_id: rfqId || "",
+          webview_intent: "true",
         },
+        webview_intent: true,
         theme: {
           color: "#0f172a", // AABA Navy
         },

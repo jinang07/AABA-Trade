@@ -9,6 +9,25 @@
       "client_info": {
         "mobilesdk_app_id": "1:163154181322:android:3b745fe5333f7dbe8e8833",
         "android_client_info": {
+          "package_name": "com.afroarab.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCZAA3DrBA5rvYnr9N99X4x2DoD2_FN9Hc"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:163154181322:android:3b745fe5333f7dbe8e8833",
+        "android_client_info": {
           "package_name": "com.aaba.trade"
         }
       },

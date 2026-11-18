@@ -72,8 +72,7 @@ def dispatch_push_notification(recipient_profile, title: str, body: str, link: s
             android=messaging.AndroidConfig(
                 priority="high",
                 notification=messaging.AndroidNotification(
-                    channel_id="aaba_trade_alerts",
-                    sound="default",
+                    channel_id="aaba_trade_alerts_v2",
                     priority="high",
                     default_sound=True,
                     default_vibrate_timings=True,

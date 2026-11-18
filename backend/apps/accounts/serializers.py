@@ -8,6 +8,7 @@ class ProfileSerializer(serializers.ModelSerializer):
     contact_name = serializers.CharField(required=False, allow_blank=True, allow_null=True, default='')
     phone = serializers.CharField(required=False, allow_blank=True, allow_null=True, default='')
     whatsapp = serializers.CharField(required=False, allow_blank=True, allow_null=True, default='')
+    company_registration_number = serializers.CharField(required=False, allow_blank=True, allow_null=True, default='')
     gst_number = serializers.CharField(required=False, allow_blank=True, allow_null=True, default='')
     pan_number = serializers.CharField(required=False, allow_blank=True, allow_null=True, default='')
     city = serializers.CharField(required=False, allow_blank=True, allow_null=True, default='')
@@ -28,7 +29,7 @@ class ProfileSerializer(serializers.ModelSerializer):
         model = Profile
         fields = [
             'id', 'user_id', 'role', 'company_name', 'contact_name', 'email',
-            'country', 'city', 'state', 'phone', 'whatsapp', 'gst_number', 'pan_number', 'about',
+            'country', 'city', 'state', 'phone', 'whatsapp', 'company_registration_number', 'gst_number', 'pan_number', 'about',
             'verification_tier', 'is_subscribed', 'subscription_plan', 'subscription_expires_at', 'single_lead_credits',
             'rating_average', 'rating_count', 'deals_closed_count',
             'certifications', 'export_ports', 'destination_ports', 'industry_categories', 'created_at'
@@ -36,10 +37,17 @@ class ProfileSerializer(serializers.ModelSerializer):
 
     def to_internal_value(self, data):
         ret = super().to_internal_value(data)
-        str_fields = ['contact_name', 'phone', 'whatsapp', 'gst_number', 'pan_number', 'city', 'country', 'state', 'about']
+        str_fields = ['contact_name', 'phone', 'whatsapp', 'company_registration_number', 'gst_number', 'pan_number', 'city', 'country', 'state', 'about']
         for field in str_fields:
             if field in ret and ret[field] is None:
                 ret[field] = ''
+
+        # For buyer accounts, synchronize company_registration_number and gst_number for backward-compatibility
+        if ret.get('role') == 'buyer' or getattr(self.instance, 'role', None) == 'buyer':
+            cr = ret.get('company_registration_number') or ret.get('gst_number') or ''
+            if cr:
+                ret['company_registration_number'] = cr
+                ret['gst_number'] = cr
         return ret
 
     def to_representation(self, instance):
@@ -47,12 +55,17 @@ class ProfileSerializer(serializers.ModelSerializer):
         role = instance.role
         is_sub = bool(instance.is_subscribed)
 
+        buyer_cr = instance.company_registration_number or (instance.role == 'buyer' and instance.gst_number) or ''
+        if role == 'buyer' and buyer_cr:
+            ret['company_registration_number'] = buyer_cr
+
         has_basics = bool(
             instance.company_name and instance.company_name.strip() and
             instance.contact_name and instance.contact_name.strip() and
             instance.phone and instance.phone.strip() and
             instance.country and instance.country.strip() and
-            instance.city and instance.city.strip()
+            instance.city and instance.city.strip() and
+            (instance.role != 'buyer' or bool(buyer_cr and str(buyer_cr).strip()))
         )
 
         is_profile_complete = bool(
@@ -63,7 +76,9 @@ class ProfileSerializer(serializers.ModelSerializer):
             instance.country and instance.country.strip() and
             instance.city and instance.city.strip() and
             instance.about and len(instance.about.strip()) >= 10 and
-            instance.industry_categories and len(instance.industry_categories) > 0
+            instance.industry_categories and len(instance.industry_categories) > 0 and
+            (instance.role != 'buyer' or bool(buyer_cr and str(buyer_cr).strip())) and
+            (instance.role != 'supplier' or (instance.gst_number and instance.gst_number.strip() and instance.pan_number and instance.pan_number.strip()))
         )
 
         if role == 'supplier':

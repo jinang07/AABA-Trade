@@ -32,8 +32,8 @@ export function getCandidateApiBases(): string[] {
       /emulator|sdk_gphone|x86_64|google_sdk/i.test(navigator.userAgent || "");
 
     return isEmulator
-      ? ["http://10.0.2.2:8000/api", "http://10.246.70.51:8000/api", "http://192.168.29.57:8000/api"]
-      : ["http://10.246.70.51:8000/api", "http://10.0.2.2:8000/api", "http://192.168.29.57:8000/api"];
+      ? ["http://10.0.2.2:8000/api", "https://crm.medexcellenceindia.com/api", "http://187.127.142.136:8000/api", "http://10.231.151.115:8000/api"]
+      : ["https://crm.medexcellenceindia.com/api", "http://187.127.142.136:8000/api", "http://10.231.151.115:8000/api", "http://10.0.2.2:8000/api"];
   }
 
   if (isNative) {
@@ -329,6 +329,16 @@ class QueryBuilder<T = GenericRecord> {
         list = (json as any).results;
       } else if (json && typeof json === "object" && ("id" in json || "user_id" in json)) {
         list = [json as T];
+      }
+
+      if (this.table === "profiles") {
+        list = list.map((item: any) => {
+          if (item && item.role === "buyer") {
+            const cr = item.company_registration_number || item.gst_number || "";
+            return { ...item, company_registration_number: cr };
+          }
+          return item;
+        });
       }
 
       // Safeguard: Ensure returned items actually match the applied filters (e.g. id, rfq_id, etc.)
@@ -633,6 +643,10 @@ class QueryBuilder<T = GenericRecord> {
     const table = this.table;
 
     const runUpdate = async () => {
+      // Auto-fallback: For buyers, also send company_registration_number in gst_number so remote servers without migration 0008 persist it
+      if (payload.company_registration_number && (!payload.gst_number || payload.gst_number === "")) {
+        payload.gst_number = payload.company_registration_number;
+      }
       const targetId = (filters["id"] || filters["user_id"]) as string | undefined;
 
       const isLocalId =
@@ -665,6 +679,10 @@ class QueryBuilder<T = GenericRecord> {
 
           if (res.ok) {
             const updated = (await res.json()) as T;
+            if (updated && (updated as any).role === "buyer") {
+              const cr = (updated as any).company_registration_number || (updated as any).gst_number || (payload.company_registration_number as string) || "";
+              (updated as any).company_registration_number = cr;
+            }
 
             const list = getLocalData(table);
 
@@ -688,6 +706,16 @@ class QueryBuilder<T = GenericRecord> {
             }
 
             setLocalData(table, updatedList);
+
+            if (table === "profiles" && typeof window !== "undefined") {
+              try {
+                const prev = localStorage.getItem(PROFILE_KEY);
+                const prevObj = prev ? JSON.parse(prev) : {};
+                localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...prevObj, ...updated }));
+              } catch {
+                localStorage.setItem(PROFILE_KEY, JSON.stringify(updated));
+              }
+            }
 
             return { data: updated, error: null };
           } else {
@@ -753,6 +781,16 @@ class QueryBuilder<T = GenericRecord> {
       }
 
       setLocalData(table, updatedList);
+
+      if (table === "profiles" && typeof window !== "undefined" && found) {
+        try {
+          const prev = localStorage.getItem(PROFILE_KEY);
+          const prevObj = prev ? JSON.parse(prev) : {};
+          localStorage.setItem(PROFILE_KEY, JSON.stringify({ ...prevObj, ...found }));
+        } catch {
+          localStorage.setItem(PROFILE_KEY, JSON.stringify(found));
+        }
+      }
 
       return { data: found as unknown as T, error: null };
     };
@@ -895,6 +933,9 @@ export const djangoApi = {
             localStorage.setItem(USER_KEY, JSON.stringify(body.user));
 
             if (body.profile) {
+              if (body.profile.role === "buyer") {
+                body.profile.company_registration_number = body.profile.company_registration_number || body.profile.gst_number || "";
+              }
               localStorage.setItem(PROFILE_KEY, JSON.stringify(body.profile));
             }
 
@@ -972,6 +1013,9 @@ export const djangoApi = {
             localStorage.setItem(USER_KEY, JSON.stringify(body.user));
 
             if (body.profile) {
+              if (body.profile.role === "buyer") {
+                body.profile.company_registration_number = body.profile.company_registration_number || body.profile.gst_number || "";
+              }
               localStorage.setItem(PROFILE_KEY, JSON.stringify(body.profile));
               const profiles = getLocalData("profiles").filter((p) => p.user_id !== body.user.id);
               profiles.unshift(body.profile as unknown as GenericRecord);

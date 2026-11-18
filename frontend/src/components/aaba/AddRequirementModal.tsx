@@ -55,6 +55,8 @@ export function AddRequirementModal({
     destination_port: "",
     delivery_timeline: "Within 30 days",
     target_price: "",
+    quality_specs: "",
+    decision_deadline: "",
   });
   const [customIndustry, setCustomIndustry] = useState("");
   const [busy, setBusy] = useState(false);
@@ -75,6 +77,8 @@ export function AddRequirementModal({
       destination_port: "",
       delivery_timeline: "Within 30 days",
       target_price: "",
+      quality_specs: "",
+      decision_deadline: "",
     });
     setCustomIndustry("");
   }
@@ -95,6 +99,46 @@ export function AddRequirementModal({
       toast.error("Please enter a product title.");
       return;
     }
+    if (!form.product_description.trim()) {
+      toast.error("Please enter requirement description & application.");
+      return;
+    }
+    if (!form.hs_code.trim()) {
+      toast.error("Please enter the HS code.");
+      return;
+    }
+    if (!form.quantity || Number(form.quantity) <= 0) {
+      toast.error("Please enter a valid quantity.");
+      return;
+    }
+    if (!form.unit.trim()) {
+      toast.error("Please select a unit of measure.");
+      return;
+    }
+    if (!form.incoterm.trim()) {
+      toast.error("Please select an incoterm.");
+      return;
+    }
+    if (!form.target_price || Number(form.target_price) <= 0) {
+      toast.error("Please enter target budget in USD.");
+      return;
+    }
+    if (!form.destination_port.trim()) {
+      toast.error("Please enter destination port.");
+      return;
+    }
+    if (!form.delivery_timeline.trim()) {
+      toast.error("Please select or enter delivery timeline.");
+      return;
+    }
+    if (!form.quality_specs.trim()) {
+      toast.error("Please enter quality specs & standards.");
+      return;
+    }
+    if (!form.decision_deadline.trim()) {
+      toast.error("Please enter decision deadline.");
+      return;
+    }
 
     setBusy(true);
     const finalCategory =
@@ -106,16 +150,18 @@ export function AddRequirementModal({
       const { error } = await djangoApi.from("rfq_requests").insert({
         buyer_id: profile.id,
         product_title: form.product_title.trim(),
-        product_description: form.product_description.trim() || null,
-        hs_code: form.hs_code.trim() || null,
+        product_description: form.product_description.trim(),
+        hs_code: form.hs_code.trim(),
         industry_category: finalCategory,
         quantity: Number(form.quantity) || 1,
         unit: form.unit,
         incoterm: form.incoterm,
-        destination_port: form.destination_port.trim() || null,
-        delivery_timeline: form.delivery_timeline.trim() || "Within 30 days",
-        target_price: form.target_price ? Number(form.target_price) : null,
+        destination_port: form.destination_port.trim(),
+        delivery_timeline: form.delivery_timeline.trim(),
+        target_price: Number(form.target_price),
         currency: "USD",
+        quality_specs: form.quality_specs.trim(),
+        decision_deadline: form.decision_deadline.trim(),
         status: "open",
       });
 
@@ -173,13 +219,15 @@ export function AddRequirementModal({
           {/* Description */}
           <div className="space-y-1.5">
             <Label htmlFor="req_desc" className="text-xs font-semibold">
-              Requirement Description & Application
+              Requirement Description & Application <span className="text-destructive">*</span>
             </Label>
             <Textarea
               id="req_desc"
               value={form.product_description}
               onChange={(e) => set("product_description", e.target.value)}
               rows={3}
+              required
+              placeholder="Provide complete material specifications, end-use application, and packaging requirements…"
               className="text-xs leading-relaxed"
             />
           </div>
@@ -190,7 +238,7 @@ export function AddRequirementModal({
               <Label htmlFor="req_cat" className="text-xs font-semibold">
                 Industry Category <span className="text-destructive">*</span>
               </Label>
-              <Select value={form.industry_category} onValueChange={(v) => set("industry_category", v)}>
+              <Select value={form.industry_category} onValueChange={(v) => set("industry_category", v)} required>
                 <SelectTrigger id="req_cat" className="h-10 bg-card">
                   <SelectValue placeholder="Industry" />
                 </SelectTrigger>
@@ -220,12 +268,14 @@ export function AddRequirementModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="req_hs" className="text-xs font-semibold">
-                HS Code (Optional)
+                HS Code <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="req_hs"
                 value={form.hs_code}
                 onChange={(e) => set("hs_code", e.target.value)}
+                required
+                placeholder="e.g. 520811"
               />
             </div>
 
@@ -249,9 +299,9 @@ export function AddRequirementModal({
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="req_unit" className="text-xs font-semibold">
-                Unit of Measure
+                Unit of Measure <span className="text-destructive">*</span>
               </Label>
-              <Select value={form.unit} onValueChange={(v) => set("unit", v)}>
+              <Select value={form.unit} onValueChange={(v) => set("unit", v)} required>
                 <SelectTrigger id="req_unit" className="h-10 bg-card">
                   <SelectValue placeholder="Unit" />
                 </SelectTrigger>
@@ -267,9 +317,9 @@ export function AddRequirementModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="req_inco" className="text-xs font-semibold">
-                Incoterm
+                Incoterm <span className="text-destructive">*</span>
               </Label>
-              <Select value={form.incoterm} onValueChange={(v) => set("incoterm", v)}>
+              <Select value={form.incoterm} onValueChange={(v) => set("incoterm", v)} required>
                 <SelectTrigger id="req_inco" className="h-10 bg-card">
                   <SelectValue placeholder="Incoterm" />
                 </SelectTrigger>
@@ -285,15 +335,17 @@ export function AddRequirementModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="req_target" className="text-xs font-semibold">
-                Target Budget ($ USD)
+                Target Budget ($ USD) <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="req_target"
                 type="number"
+                min="1"
                 step="any"
                 placeholder="e.g. 25000"
                 value={form.target_price}
                 onChange={(e) => set("target_price", e.target.value)}
+                required
               />
             </div>
           </div>
@@ -302,12 +354,14 @@ export function AddRequirementModal({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="req_port" className="text-xs font-semibold">
-                Destination Port
+                Destination Port <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="req_port"
+                placeholder="e.g. Dubai Port / Jebel Ali / Jeddah"
                 value={form.destination_port}
                 onChange={(e) => set("destination_port", e.target.value)}
+                required
               />
             </div>
 
@@ -338,6 +392,35 @@ export function AddRequirementModal({
                   </button>
                 ))}
               </div>
+            </div>
+          </div>
+
+          {/* Quality Specs & Decision Deadline */}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="req_specs" className="text-xs font-semibold">
+                Quality Specs & Standards <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="req_specs"
+                placeholder="e.g. ISO 9001, Grade A, SGS Inspection"
+                value={form.quality_specs}
+                onChange={(e) => set("quality_specs", e.target.value)}
+                required
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="req_deadline" className="text-xs font-semibold">
+                Decision Deadline <span className="text-destructive">*</span>
+              </Label>
+              <Input
+                id="req_deadline"
+                placeholder="e.g. 2026-12-15 or Within 2 weeks"
+                value={form.decision_deadline}
+                onChange={(e) => set("decision_deadline", e.target.value)}
+                required
+              />
             </div>
           </div>
 

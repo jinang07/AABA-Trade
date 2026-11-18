@@ -365,11 +365,26 @@ function OpportunitiesIndex() {
       </div>
 
       {isLoading && (
-        <p className="text-sm text-muted-foreground">Loading trade opportunities…</p>
+        <div className="grid gap-4 md:grid-cols-2 min-w-0">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="surface p-5 sm:p-6 rounded-2xl animate-pulse space-y-4">
+              <div className="flex justify-between items-center">
+                <div className="h-5 bg-muted rounded w-1/4" />
+                <div className="h-5 bg-muted rounded-full w-16" />
+              </div>
+              <div className="h-6 bg-muted rounded w-3/4" />
+              <div className="h-4 bg-muted rounded w-full" />
+              <div className="pt-2 flex justify-between border-t border-border/50">
+                <div className="h-4 bg-muted rounded w-1/3" />
+                <div className="h-4 bg-muted rounded w-1/4" />
+              </div>
+            </div>
+          ))}
+        </div>
       )}
 
       {/* Opportunities Grid */}
-      <div className="grid gap-4 md:grid-cols-2 min-w-0">
+      <div className={cn("grid gap-4 md:grid-cols-2 min-w-0", isLoading && "hidden")}>
         {filteredData.map((o, index) => {
           const isSampleUnlocked = index === 0;
           const isLocked = isGated && !isSampleUnlocked;

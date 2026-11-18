@@ -68,6 +68,7 @@ export function CompleteProfileModal({
   const [contactName, setContactName] = useState("");
   const [phone, setPhone] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
+  const [companyRegistrationNumber, setCompanyRegistrationNumber] = useState("");
   const [gstNumber, setGstNumber] = useState("");
   const [panNumber, setPanNumber] = useState("");
   const [country, setCountry] = useState("");
@@ -86,6 +87,7 @@ export function CompleteProfileModal({
     setContactName(profile.contact_name || "");
     setPhone(profile.phone || "");
     setWhatsapp(profile.whatsapp || "");
+    setCompanyRegistrationNumber(profile.company_registration_number || (!isSupplier ? profile.gst_number : "") || "");
     setGstNumber(profile.gst_number || "");
     setPanNumber(profile.pan_number || "");
     setCountry(profile.country || "");
@@ -99,12 +101,13 @@ export function CompleteProfileModal({
   const previewProfile = {
     ...profile,
     id: profile?.id ?? "",
-    role: profile?.role ?? "supplier",
+    role: profile?.role ?? "buyer",
     email: profile?.email ?? "",
     company_name: companyName,
     contact_name: contactName,
     phone,
     whatsapp,
+    company_registration_number: companyRegistrationNumber,
     gst_number: gstNumber,
     pan_number: panNumber,
     country,
@@ -166,14 +169,19 @@ export function CompleteProfileModal({
       return;
     }
 
-    // For suppliers (and subscribed users), GST and PAN are compulsory for deals
-    if (isSupplier || isSubscribed || compulsory) {
+    // For suppliers, GST and PAN are compulsory for deals. For buyers/importers, Company Registration Number is compulsory.
+    if (isSupplier) {
       if (!gstNumber.trim()) {
         toast.error("GST number is compulsory for business verification and deal negotiations.");
         return;
       }
       if (!panNumber.trim()) {
         toast.error("PAN card number is compulsory for verified deals.");
+        return;
+      }
+    } else {
+      if (!companyRegistrationNumber.trim()) {
+        toast.error("Company Registration Number is compulsory for verified importers.");
         return;
       }
     }
@@ -198,13 +206,16 @@ export function CompleteProfileModal({
 
     setSaving(true);
     try {
+      const crValue = companyRegistrationNumber.trim();
       const payload: Record<string, unknown> = {
         company_name: companyName.trim(),
         contact_name: contactName.trim(),
         phone: phone.trim(),
         whatsapp: whatsapp.trim(),
-        gst_number: gstNumber.trim(),
-        pan_number: panNumber.trim(),
+        company_registration_number: crValue,
+        // Send to gst_number as fallback so live production server stores it even without migration 0008
+        gst_number: isSupplier ? gstNumber.trim() : crValue,
+        pan_number: isSupplier ? panNumber.trim() : "",
         country: country.trim(),
         city: city.trim(),
         about: about.trim(),
@@ -216,12 +227,23 @@ export function CompleteProfileModal({
         payload.verification_tier = "verified";
       }
 
-      const { error } = await djangoApi
+      const { data: updatedProfile, error } = await djangoApi
         .from("profiles")
         .update(payload)
         .eq("id", profile.id);
 
       if (error) throw error;
+
+      if (typeof window !== "undefined") {
+        const merged = { ...profile, ...payload, ...(updatedProfile || {}) };
+        localStorage.setItem("aaba_django_profile", JSON.stringify(merged));
+      }
+
+      queryClient.setQueryData(["profile"], (old: any) => ({
+        ...old,
+        ...payload,
+        ...(updatedProfile || {}),
+      }));
 
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
       sessionStorage.removeItem(`aaba_profile_dismissed_${profile.id}`);
@@ -241,7 +263,11 @@ export function CompleteProfileModal({
   function handleDismiss() {
     if (!profile) return;
     if (compulsory) {
-      toast.warning("Profile completion with WhatsApp, GST, and PAN is compulsory after purchasing a subscription.");
+      toast.warning(
+        isSupplier
+          ? "Profile completion with WhatsApp, GST, and PAN is compulsory for suppliers."
+          : "Profile completion with WhatsApp and Company Registration Number is compulsory for importers."
+      );
       return;
     }
     sessionStorage.setItem(`aaba_profile_dismissed_${profile.id}`, "true");
@@ -282,7 +308,9 @@ export function CompleteProfileModal({
               : "Complete Your Trade & Verification Profile"}
           </DialogTitle>
           <DialogDescription className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
-            Provide your official business identity, contact details, GST & PAN numbers, and certifications to finalize deal handshakes with verified trade partners.
+            {isSupplier
+              ? "Provide your official business identity, contact details, GST & PAN numbers, and certifications to finalize deal handshakes with verified trade partners."
+              : "Provide your official business identity, contact details, Company Registration Number, and location to verify your importer account and post requirements."}
           </DialogDescription>
         </DialogHeader>
 
@@ -401,42 +429,69 @@ export function CompleteProfileModal({
             </div>
           </div>
 
-          {/* Section 2: Indian Business Compliance & Deal Verification (Compulsory for Deals) */}
-          <div className="space-y-3 pt-1 rounded-xl border border-saffron/40 bg-saffron/5 p-3.5">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
-              <FileCheck2 className="h-3.5 w-3.5 text-saffron" /> Deal Verification & Compliance (Compulsory)
-            </h3>
+          {/* Section 2: Business Compliance & Verification */}
+          {isSupplier ? (
+            <div className="space-y-3 pt-1 rounded-xl border border-saffron/40 bg-saffron/5 p-3.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
+                <FileCheck2 className="h-3.5 w-3.5 text-saffron" /> Deal Verification & Compliance (Compulsory)
+              </h3>
 
-            <div className="grid gap-3 sm:grid-cols-2">
-              <div className="space-y-1.5">
-                <Label htmlFor="m_gst" className="text-xs font-semibold flex items-center gap-1">
-                  <CreditCard className="h-3 w-3 text-saffron" /> GST Number (15 digits) <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="m_gst"
-                  value={gstNumber}
-                  onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
-                  required={isSupplier || isSubscribed || compulsory}
-                  className="font-mono uppercase bg-background"
-                />
-                <p className="text-[10px] text-muted-foreground">Required for cross-border export billing & GST refunds.</p>
-              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1.5">
+                  <Label htmlFor="m_gst" className="text-xs font-semibold flex items-center gap-1">
+                    <CreditCard className="h-3 w-3 text-saffron" /> GST Number (15 digits) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="m_gst"
+                    placeholder="e.g. 24AAAAA0000A1Z5"
+                    value={gstNumber}
+                    onChange={(e) => setGstNumber(e.target.value.toUpperCase())}
+                    required={isSupplier}
+                    className="font-mono uppercase bg-background"
+                  />
+                  <p className="text-[10px] text-muted-foreground">Required for cross-border export billing & GST refunds.</p>
+                </div>
 
-              <div className="space-y-1.5">
-                <Label htmlFor="m_pan" className="text-xs font-semibold flex items-center gap-1">
-                  <CreditCard className="h-3 w-3 text-saffron" /> PAN Card Number (10 digits) <span className="text-destructive">*</span>
-                </Label>
-                <Input
-                  id="m_pan"
-                  value={panNumber}
-                  onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
-                  required={isSupplier || isSubscribed || compulsory}
-                  className="font-mono uppercase bg-background"
-                />
-                <p className="text-[10px] text-muted-foreground">Required for bank remittances & ICEGATE verification.</p>
+                <div className="space-y-1.5">
+                  <Label htmlFor="m_pan" className="text-xs font-semibold flex items-center gap-1">
+                    <CreditCard className="h-3 w-3 text-saffron" /> PAN Card Number (10 digits) <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    id="m_pan"
+                    placeholder="e.g. ABCDE1234F"
+                    value={panNumber}
+                    onChange={(e) => setPanNumber(e.target.value.toUpperCase())}
+                    required={isSupplier}
+                    className="font-mono uppercase bg-background"
+                  />
+                  <p className="text-[10px] text-muted-foreground">Required for bank remittances & ICEGATE verification.</p>
+                </div>
               </div>
             </div>
-          </div>
+          ) : (
+            <div className="space-y-3 pt-1 rounded-xl border border-primary/40 bg-primary/5 p-3.5">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-foreground flex items-center gap-1.5">
+                <FileCheck2 className="h-3.5 w-3.5 text-primary" /> Importer Business Verification (Mandatory)
+              </h3>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="m_cr" className="text-xs font-semibold flex items-center gap-1">
+                  <CreditCard className="h-3 w-3 text-primary" /> Company Registration Number (CR / Commercial License) <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="m_cr"
+                  placeholder="e.g. CR-1010293847 or Government Business License Number"
+                  value={companyRegistrationNumber}
+                  onChange={(e) => setCompanyRegistrationNumber(e.target.value.toUpperCase())}
+                  required={!isSupplier}
+                  className="font-mono uppercase bg-background"
+                />
+                <p className="text-[10px] text-muted-foreground">
+                  Commercial Registration or Business License Number is mandatory for verified importers before posting buying requirements.
+                </p>
+              </div>
+            </div>
+          )}
 
           {/* Section 3: Location */}
           <div className="space-y-3 pt-1">

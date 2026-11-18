@@ -9,7 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Building2, PackagePlus, Headphones, Phone, MessageSquare, ImagePlus, X, ZoomIn, Pencil, AlertCircle, Layers } from "lucide-react";
+import { Building2, PackagePlus, Headphones, Phone, MessageSquare, ImagePlus, X, ZoomIn, Pencil, AlertCircle, Layers, Check, FileCheck2, CreditCard, Plus, Bell, BellRing } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { requestPushPermissionAndRegister, getPushPermissionStatus } from "@/lib/push-notifications";
+import { Capacitor } from "@capacitor/core";
 import { useRef } from "react";
 import { ImageZoomModal } from "@/components/aaba/ImageZoomModal";
 import { EditProductModal } from "@/components/aaba/EditProductModal";
@@ -40,7 +43,7 @@ const list = (s: string) =>
     .map((x) => x.trim())
     .filter(Boolean);
 
-type SettingsTab = "profile" | "product" | "support";
+type SettingsTab = "profile" | "product" | "notifications" | "support";
 
 function Settings() {
   const { data: profile } = useProfile();
@@ -54,10 +57,15 @@ function Settings() {
     city: "",
     country: "",
     about: "",
-    industries: "",
+    company_registration_number: "",
+    gst_number: "",
+    pan_number: "",
     certs: "",
     ports: "",
   });
+  const [selectedIndustries, setSelectedIndustries] = useState<string[]>([]);
+  const [customIndustry, setCustomIndustry] = useState("");
+  const [pushStatus, setPushStatus] = useState<"granted" | "denied" | "prompt">("prompt");
 
   useEffect(() => {
     if (!profile) return;
@@ -70,44 +78,102 @@ function Settings() {
       city: profile.city ?? "",
       country: profile.country ?? "",
       about: profile.about ?? "",
-      industries: (profile.industry_categories ?? []).join(", "),
+      company_registration_number: profile.company_registration_number ?? (!isSup ? profile.gst_number : "") ?? "",
+      gst_number: profile.gst_number ?? "",
+      pan_number: profile.pan_number ?? "",
       certs: (profile.certifications ?? []).join(", "),
       ports: ((isSup ? profile.export_ports : profile.destination_ports) ?? []).join(", "),
     });
+    setSelectedIndustries(profile.industry_categories ?? []);
+
+    if (Capacitor.isNativePlatform()) {
+      getPushPermissionStatus().then(setPushStatus);
+    }
   }, [profile]);
 
   if (!profile) return null;
   const isSupplier = profile.role === "supplier";
 
+  const toggleIndustry = (ind: string) => {
+    setSelectedIndustries((prev) =>
+      prev.includes(ind) ? prev.filter((i) => i !== ind) : [...prev, ind]
+    );
+  };
+
+  const addCustomIndustry = () => {
+    const val = customIndustry.trim();
+    if (!val) return;
+    if (!selectedIndustries.some((i) => i.toLowerCase() === val.toLowerCase())) {
+      setSelectedIndustries((prev) => [...prev, val]);
+    }
+    setCustomIndustry("");
+  };
+
+  const handleEnablePush = async () => {
+    const granted = await requestPushPermissionAndRegister();
+    if (granted) {
+      setPushStatus("granted");
+      toast.success("Push notifications enabled on this device!");
+    } else {
+      toast.error("Notification permission was denied. Please allow notifications in device settings.");
+    }
+  };
+
   const tabs = [
     { id: "profile" as const, label: "Profile", icon: Building2 },
     ...(isSupplier ? [{ id: "product" as const, label: "Add Product", icon: PackagePlus }] : []),
+    { id: "notifications" as const, label: "Push Alerts", icon: Bell },
     { id: "support" as const, label: "Help and Support", icon: Headphones },
   ];
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const { error } = await djangoApi
+    const finalIndustries = selectedIndustries.filter((i) => i !== "Others");
+    if (selectedIndustries.includes("Others") && customIndustry.trim()) {
+      if (!finalIndustries.some((i) => i.toLowerCase() === customIndustry.trim().toLowerCase())) {
+        finalIndustries.push(customIndustry.trim());
+      }
+    }
+    const payload = {
+      company_name: f.company_name.trim(),
+      contact_name: f.contact_name?.trim() || "",
+      phone: f.phone?.trim() || "",
+      whatsapp: f.whatsapp?.trim() || "",
+      city: f.city?.trim() || "",
+      country: f.country?.trim() || "",
+      about: f.about?.trim() || "",
+      company_registration_number: f.company_registration_number?.trim() || "",
+      // Save CR in gst_number for buyers as backward-compatible fallback for remote production server
+      gst_number: isSupplier ? f.gst_number?.trim() || "" : f.company_registration_number?.trim() || "",
+      pan_number: isSupplier ? f.pan_number?.trim() || "" : "",
+      industry_categories: finalIndustries.length > 0 ? finalIndustries : selectedIndustries,
+      certifications: list(f.certs),
+      ...(isSupplier ? { export_ports: list(f.ports) } : { destination_ports: list(f.ports) }),
+    };
+
+    const { data: updated, error } = await djangoApi
       .from("profiles")
-      .update({
-        company_name: f.company_name,
-        contact_name: f.contact_name || null,
-        phone: f.phone || null,
-        whatsapp: f.whatsapp || null,
-        city: f.city || null,
-        country: f.country || null,
-        about: f.about || null,
-        industry_categories: list(f.industries),
-        certifications: list(f.certs),
-        ...(isSupplier ? { export_ports: list(f.ports) } : { destination_ports: list(f.ports) }),
-      })
+      .update(payload)
       .eq("id", profile!.id);
+
     if (error) {
       toast.error(error.message);
       return;
     }
-    qc.invalidateQueries({ queryKey: ["profile"] });
-    toast.success("Profile saved");
+
+    if (typeof window !== "undefined") {
+      const merged = { ...profile, ...payload, ...(updated || {}) };
+      localStorage.setItem("aaba_django_profile", JSON.stringify(merged));
+    }
+
+    qc.setQueryData(["profile"], (old: any) => ({
+      ...old,
+      ...payload,
+      ...(updated || {}),
+    }));
+
+    await qc.invalidateQueries({ queryKey: ["profile"] });
+    toast.success("Profile saved successfully");
   }
 
   const field = (k: keyof typeof f, label: string) => (
@@ -164,9 +230,211 @@ function Settings() {
             {field("whatsapp", "WhatsApp")}
             {field("city", "City")}
             {field("country", "Country")}
-            {field("industries", "Industries (comma separated)")}
             {field("certs", "Certifications (comma separated)")}
             {field("ports", isSupplier ? "Export ports" : "Destination ports")}
+          </div>
+
+          {/* Supplier Tax & Compliance (GST & PAN Number) */}
+          {isSupplier ? (
+            <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <div>
+                <h3 className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                  <FileCheck2 className="h-4 w-4 text-primary" />
+                  Tax & Business Compliance Details
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Indian GST & PAN details for export customs, ICEGATE verification, and invoice billing.
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div className="space-y-2">
+                  <Label htmlFor="gst_number" className="flex items-center gap-1.5">
+                    <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+                    GST Number (15 digits)
+                  </Label>
+                  <Input
+                    id="gst_number"
+                    placeholder="e.g. 24AAAAA0000A1Z5"
+                    value={f.gst_number}
+                    onChange={(e) => setF({ ...f, gst_number: e.target.value.toUpperCase() })}
+                    className="font-mono uppercase bg-background"
+                    maxLength={15}
+                  />
+                  <p className="text-[11px] text-muted-foreground">Required for cross-border export billing & GST refunds.</p>
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="pan_number" className="flex items-center gap-1.5">
+                    <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+                    PAN Card Number (10 digits)
+                  </Label>
+                  <Input
+                    id="pan_number"
+                    placeholder="e.g. ABCDE1234F"
+                    value={f.pan_number}
+                    onChange={(e) => setF({ ...f, pan_number: e.target.value.toUpperCase() })}
+                    className="font-mono uppercase bg-background"
+                    maxLength={10}
+                  />
+                  <p className="text-[11px] text-muted-foreground">Required for inward remittances & ICEGATE verification.</p>
+                </div>
+              </div>
+            </div>
+          ) : (
+            <div className="space-y-3 rounded-xl border border-primary/20 bg-primary/5 p-4">
+              <div>
+                <h3 className="text-sm font-semibold flex items-center gap-2 text-foreground">
+                  <FileCheck2 className="h-4 w-4 text-primary" />
+                  Company Registration & Verification (Mandatory)
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Commercial Registration (CR) or Business License Number for verified cross-border RFQ publishing.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="company_registration_number" className="flex items-center gap-1.5 font-medium">
+                  <CreditCard className="h-3.5 w-3.5 text-muted-foreground" />
+                  Company Registration Number (CR / Trade License) <span className="text-destructive">*</span>
+                </Label>
+                <Input
+                  id="company_registration_number"
+                  placeholder="e.g. CR-1010293847, Reg-839210 or Commercial License No."
+                  value={f.company_registration_number}
+                  onChange={(e) => setF({ ...f, company_registration_number: e.target.value.toUpperCase() })}
+                  className="font-mono uppercase bg-background"
+                  required
+                />
+                <p className="text-[11px] text-muted-foreground">
+                  Mandatory for verified importers. Required to post RFQs and connect with Indian manufacturers.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {/* Industry Categories Selection (matching account creation options) */}
+          <div className="space-y-3 rounded-xl border border-border p-4 bg-card/50">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <Label className="text-sm font-semibold flex items-center gap-1.5">
+                  <Layers className="h-4 w-4 text-primary" />
+                  Industry Categories & Products Handled
+                </Label>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Choose from the same industry categories as during account signup.
+                </p>
+              </div>
+              <span className="text-xs font-medium text-muted-foreground bg-secondary px-2.5 py-0.5 rounded-full">
+                {selectedIndustries.length} selected
+              </span>
+            </div>
+
+            {/* Quick dropdown matching signup */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-1">
+              <div className="flex-1">
+                <Select
+                  value=""
+                  onValueChange={(val) => {
+                    if (!val) return;
+                    if (val === "Others") {
+                      if (!selectedIndustries.includes("Others")) {
+                        setSelectedIndustries((prev) => [...prev, "Others"]);
+                      }
+                    } else {
+                      toggleIndustry(val);
+                    }
+                  }}
+                >
+                  <SelectTrigger className="w-full bg-background">
+                    <SelectValue placeholder="Add an industry from signup list..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {INDUSTRIES.map((ind) => (
+                      <SelectItem key={ind} value={ind}>
+                        {ind} {selectedIndustries.includes(ind) ? "✓ (Selected)" : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            </div>
+
+            {/* Clickable Industry Chips */}
+            <div className="flex flex-wrap gap-1.5 pt-1">
+              {INDUSTRIES.map((ind) => {
+                const active = selectedIndustries.includes(ind);
+                return (
+                  <button
+                    key={ind}
+                    type="button"
+                    onClick={() => toggleIndustry(ind)}
+                    className={cn(
+                      "rounded-lg px-2.5 py-1 text-xs font-medium transition-all cursor-pointer border",
+                      active
+                        ? "border-primary bg-primary text-primary-foreground font-semibold shadow-2xs"
+                        : "border-border bg-background text-foreground hover:bg-secondary"
+                    )}
+                  >
+                    {active && <Check className="mr-1 inline h-3 w-3" />}
+                    {ind}
+                  </button>
+                );
+              })}
+
+              {/* Custom industries */}
+              {selectedIndustries
+                .filter((i) => !(INDUSTRIES as readonly string[]).includes(i))
+                .map((customInd) => (
+                  <span
+                    key={customInd}
+                    className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-semibold border border-primary bg-primary text-primary-foreground shadow-2xs"
+                  >
+                    <Check className="h-3 w-3 inline" />
+                    <span>{customInd}</span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIndustries((prev) => prev.filter((i) => i !== customInd))}
+                      className="ml-1 hover:opacity-80 cursor-pointer"
+                      title="Remove"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </span>
+                ))}
+            </div>
+
+            {/* Custom Industry Input */}
+            {(selectedIndustries.includes("Others") || selectedIndustries.some((i) => !(INDUSTRIES as readonly string[]).includes(i))) && (
+              <div className="space-y-1.5 pt-2 animate-in fade-in slide-in-from-top-1 duration-200">
+                <Label htmlFor="custom_ind" className="text-xs font-semibold">
+                  Specify Custom Industry Name
+                </Label>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="custom_ind"
+                    placeholder="e.g. Leather Goods, Solar Panels, Handicrafts..."
+                    value={customIndustry}
+                    onChange={(e) => setCustomIndustry(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        addCustomIndustry();
+                      }
+                    }}
+                    className="h-9 text-xs bg-background"
+                  />
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={addCustomIndustry}
+                    disabled={!customIndustry.trim()}
+                    className="cursor-pointer shrink-0"
+                  >
+                    <Plus className="h-3.5 w-3.5 mr-1" />
+                    Add
+                  </Button>
+                </div>
+              </div>
+            )}
           </div>
           <div className="space-y-2">
             <Label htmlFor="about">About</Label>
@@ -182,6 +450,45 @@ function Settings() {
 
       {/* Add Product Section */}
       {activeTab === "product" && isSupplier && <Catalog supplierId={profile.id} />}
+
+      {/* Push Notifications Section */}
+      {activeTab === "notifications" && (
+        <section className="surface p-6 sm:p-8 space-y-6">
+          <div className="border-b border-border pb-4">
+            <h2 className="font-display text-xl font-bold flex items-center gap-2">
+              <BellRing className="h-5 w-5 text-primary" />
+              Push Notifications & Device Alerts
+            </h2>
+            <p className="text-sm text-muted-foreground mt-1">
+              Receive real-time instant alerts for RFQ requests, quote handshakes, deal milestones, and messages.
+            </p>
+          </div>
+
+          <div className="rounded-xl border border-border p-5 bg-card/60 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+              <div>
+                <h3 className="font-semibold text-sm">Device Notification Status</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  {pushStatus === "granted"
+                    ? "✓ Push notifications are active on this device. You will receive heads-up alerts."
+                    : pushStatus === "denied"
+                    ? "✕ Notifications are currently blocked in your phone settings."
+                    : "Push notifications have not been enabled yet on this device."}
+                </p>
+              </div>
+              <Button
+                type="button"
+                onClick={handleEnablePush}
+                variant={pushStatus === "granted" ? "secondary" : "default"}
+                className="cursor-pointer gap-2 shrink-0"
+              >
+                <Bell className="h-4 w-4" />
+                {pushStatus === "granted" ? "Re-sync Notification Token" : "Enable Push Notifications"}
+              </Button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* Help and Support Section */}
       {activeTab === "support" && <HelpAndSupport />}

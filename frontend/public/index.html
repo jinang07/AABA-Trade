@@ -5,7 +5,68 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>AABA Trade</title>
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="margin: 0; background-color: #ffffff;">
+    <div id="root">
+      <div
+        id="initial-pre-splash"
+        style="
+          position: fixed;
+          inset: 0;
+          background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+          justify-content: space-between;
+          font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+          color: #173a6a;
+          z-index: 999999;
+          padding: 2.5rem 1.5rem;
+          box-sizing: border-box;
+          user-select: none;
+        "
+      >
+        <div style="height: 24px; width: 100%;"></div>
+        <div style="display: flex; flex-direction: column; align-items: center; width: 100%; max-width: 380px;">
+          <div
+            style="
+              width: 270px;
+              height: 150px;
+              background: #ffffff;
+              border-radius: 28px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              box-shadow: 0 16px 40px rgba(15, 23, 42, 0.08);
+              border: 1px solid rgba(241, 245, 249, 0.9);
+              margin-bottom: 32px;
+              padding: 24px;
+              box-sizing: border-box;
+            "
+          >
+            <img
+              src="/aaba-logo.webp"
+              alt="Afro Arab Business Association"
+              style="width: 100%; height: 100%; object-fit: contain;"
+            />
+          </div>
+          <div style="font-size: 26px; font-weight: 800; letter-spacing: 0.05em; color: #173a6a; text-transform: uppercase;">
+            AFRO ARAB
+          </div>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; max-width: 320px; margin-top: 14px;">
+            <div style="height: 2px; width: 42px; background: #e58a22; border-radius: 9999px;"></div>
+            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.24em; color: #556987; white-space: nowrap;">
+              BUSINESS ASSOCIATION
+            </div>
+            <div style="height: 2px; width: 42px; background: #e58a22; border-radius: 9999px;"></div>
+          </div>
+          <div style="margin-top: 36px; font-size: 11px; font-weight: 500; font-style: italic; text-transform: uppercase; letter-spacing: 0.24em; color: #94a3b8;">
+            CONNECTING OPPORTUNITIES GLOBALLY
+          </div>
+        </div>
+        <div style="font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.22em; color: #94a3b8;">
+          AUTHENTICATING...
+        </div>
+      </div>
+    </div>
   </body>
 </html>

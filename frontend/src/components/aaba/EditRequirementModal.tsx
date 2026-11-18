@@ -102,6 +102,46 @@ export function EditRequirementModal({
       toast.error("Please enter a product title.");
       return;
     }
+    if (!form.product_description.trim()) {
+      toast.error("Please enter requirement description & application.");
+      return;
+    }
+    if (!form.hs_code.trim()) {
+      toast.error("Please enter the HS code.");
+      return;
+    }
+    if (!form.quantity || Number(form.quantity) <= 0) {
+      toast.error("Please enter a valid quantity.");
+      return;
+    }
+    if (!form.unit.trim()) {
+      toast.error("Please select a unit of measure.");
+      return;
+    }
+    if (!form.incoterm.trim()) {
+      toast.error("Please select an incoterm.");
+      return;
+    }
+    if (!form.target_price || Number(form.target_price) <= 0) {
+      toast.error("Please enter target budget in USD.");
+      return;
+    }
+    if (!form.destination_port.trim()) {
+      toast.error("Please enter destination port.");
+      return;
+    }
+    if (!form.delivery_timeline.trim()) {
+      toast.error("Please select or enter delivery timeline.");
+      return;
+    }
+    if (!form.quality_specs.trim()) {
+      toast.error("Please enter quality specs & standards.");
+      return;
+    }
+    if (!form.decision_deadline.trim()) {
+      toast.error("Please enter decision deadline.");
+      return;
+    }
 
     setSaving(true);
     const finalCategory =
@@ -112,18 +152,18 @@ export function EditRequirementModal({
     try {
       const payload = {
         product_title: form.product_title.trim(),
-        product_description: form.product_description.trim() || null,
-        hs_code: form.hs_code.trim() || null,
+        product_description: form.product_description.trim(),
+        hs_code: form.hs_code.trim(),
         industry_category: finalCategory,
         quantity: Number(form.quantity) || 1,
         unit: form.unit,
         incoterm: form.incoterm,
-        destination_port: form.destination_port.trim() || null,
-        delivery_timeline: form.delivery_timeline.trim() || "Within 30 days",
-        target_price: form.target_price ? Number(form.target_price) : null,
+        destination_port: form.destination_port.trim(),
+        delivery_timeline: form.delivery_timeline.trim(),
+        target_price: Number(form.target_price),
         currency: "USD",
-        quality_specs: form.quality_specs.trim() || null,
-        decision_deadline: form.decision_deadline.trim() || "",
+        quality_specs: form.quality_specs.trim(),
+        decision_deadline: form.decision_deadline.trim(),
       };
 
       const { error } = await djangoApi
@@ -185,13 +225,15 @@ export function EditRequirementModal({
           {/* Description */}
           <div className="space-y-1.5">
             <Label htmlFor="edit_req_desc" className="text-xs font-semibold">
-              Requirement Description & Application
+              Requirement Description & Application <span className="text-destructive">*</span>
             </Label>
             <Textarea
               id="edit_req_desc"
               value={form.product_description}
               onChange={(e) => set("product_description", e.target.value)}
               rows={3}
+              required
+              placeholder="Provide complete material specifications, end-use application, and packaging requirements…"
               className="text-xs leading-relaxed"
             />
           </div>
@@ -202,7 +244,7 @@ export function EditRequirementModal({
               <Label htmlFor="edit_req_cat" className="text-xs font-semibold">
                 Industry Category <span className="text-destructive">*</span>
               </Label>
-              <Select value={form.industry_category} onValueChange={(v) => set("industry_category", v)}>
+              <Select value={form.industry_category} onValueChange={(v) => set("industry_category", v)} required>
                 <SelectTrigger id="edit_req_cat" className="h-10 bg-card">
                   <SelectValue placeholder="Industry" />
                 </SelectTrigger>
@@ -232,12 +274,14 @@ export function EditRequirementModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="edit_req_hs" className="text-xs font-semibold">
-                HS Code (Optional)
+                HS Code <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="edit_req_hs"
                 value={form.hs_code}
                 onChange={(e) => set("hs_code", e.target.value)}
+                required
+                placeholder="e.g. 520811"
               />
             </div>
 
@@ -261,9 +305,9 @@ export function EditRequirementModal({
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="edit_req_unit" className="text-xs font-semibold">
-                Unit of Measure
+                Unit of Measure <span className="text-destructive">*</span>
               </Label>
-              <Select value={form.unit} onValueChange={(v) => set("unit", v)}>
+              <Select value={form.unit} onValueChange={(v) => set("unit", v)} required>
                 <SelectTrigger id="edit_req_unit" className="h-10 bg-card">
                   <SelectValue placeholder="Unit" />
                 </SelectTrigger>
@@ -279,9 +323,9 @@ export function EditRequirementModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="edit_req_inco" className="text-xs font-semibold">
-                Incoterm
+                Incoterm <span className="text-destructive">*</span>
               </Label>
-              <Select value={form.incoterm} onValueChange={(v) => set("incoterm", v)}>
+              <Select value={form.incoterm} onValueChange={(v) => set("incoterm", v)} required>
                 <SelectTrigger id="edit_req_inco" className="h-10 bg-card">
                   <SelectValue placeholder="Incoterm" />
                 </SelectTrigger>
@@ -297,15 +341,17 @@ export function EditRequirementModal({
 
             <div className="space-y-1.5">
               <Label htmlFor="edit_req_target" className="text-xs font-semibold">
-                Target Budget ($ USD)
+                Target Budget ($ USD) <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="edit_req_target"
                 type="number"
+                min="1"
                 step="any"
                 placeholder="e.g. 25000"
                 value={form.target_price}
                 onChange={(e) => set("target_price", e.target.value)}
+                required
               />
             </div>
           </div>
@@ -314,12 +360,14 @@ export function EditRequirementModal({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="edit_req_port" className="text-xs font-semibold">
-                Destination Port
+                Destination Port <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="edit_req_port"
+                placeholder="e.g. Dubai Port / Jebel Ali / Jeddah"
                 value={form.destination_port}
                 onChange={(e) => set("destination_port", e.target.value)}
+                required
               />
             </div>
 
@@ -357,25 +405,27 @@ export function EditRequirementModal({
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="edit_req_specs" className="text-xs font-semibold">
-                Quality Specs & Standards
+                Quality Specs & Standards <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="edit_req_specs"
                 placeholder="e.g. ISO 9001, Grade A, SGS Inspection"
                 value={form.quality_specs}
                 onChange={(e) => set("quality_specs", e.target.value)}
+                required
               />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="edit_req_deadline" className="text-xs font-semibold">
-                Decision Deadline
+                Decision Deadline <span className="text-destructive">*</span>
               </Label>
               <Input
                 id="edit_req_deadline"
                 placeholder="e.g. 2026-12-15 or Within 2 weeks"
                 value={form.decision_deadline}
                 onChange={(e) => set("decision_deadline", e.target.value)}
+                required
               />
             </div>
           </div>

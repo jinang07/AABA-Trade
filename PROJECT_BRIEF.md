@@ -3,7 +3,8 @@
 > **Platform:** Afro Arab Business Association (AABA) Trade Gateway  
 > **Status:** Production-Ready & Feature Complete (Web SSR + Cross-Platform Android / iOS Hybrid)  
 > **Local Endpoints:** Frontend: `http://localhost:8080/` | Backend API: `http://localhost:8000/api/`  
-> **Last Updated:** November 2026 (FCM Push Notifications Engine, Gold Shield & Trusted Badge Standardization, Direct Call-App Intent Integration, Responsive UI Hardening & Complete Android APK Build Sync)
+> **Current Version:** Android Release Bundle: `v1.1.8` (Build `11`) | Internal Testing Track Ready  
+> **Last Updated:** November 2026 (Internal Testing .AAB Release Build, Buyer Company Registration Number Hardening, Trade Desk Mutual Acceptance Guard, Native Android UPI Intent Bridge, Dynamic Industry Taxonomy & v2 Heads-Up Push Alerts)
 
 ---
 
@@ -38,6 +39,27 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
 - **Strict Security Synchronization for Single Lead Purchases & Quotations:**
   - Full backend and frontend parity: Indian suppliers **cannot** unlock single leads (₹999 + GST) or submit quotations unless their business profile is 100% complete with valid 15-digit GST and 10-digit PAN numbers.
   - Prevents suppliers from paying for single leads or submitting bids with incomplete verification details.
+- **Compulsory Company Registration (CR) Number for International Buyers & Importers:**
+  - For African, Arab, and overseas buyers, a valid government-issued **Company Registration (CR) Number** is strictly mandatory.
+  - Profile completion and RFQ posting endpoints (`/api/rfq-requests/`) enforce that international buyers have an active, validated CR number before creating or editing requirements.
+- **Trade Desk Mutual Acceptance Guard on Quotation Acceptance:**
+  - Quotations cannot be prematurely accepted on default/stale terms while counter-negotiations are pending (`under_negotiation` or `counter_status == 'pending'`).
+  - Active negotiation state banners in `CompareQuotesModal` and `my-needs/$rfqId.tsx` indicate live negotiation status.
+  - Mutually agreed terms in the Trade Desk automatically propagate to the accepted quote (unit price, Incoterm, currency) and update total deal value with 100% precision.
+- **Strict RFQ Form Validation & Compulsory Parameters:**
+  - Standardized required fields across `PostRfq`, `AddRequirementModal`, and `EditRequirementModal` (Product Title, Description, HS Code, Industry Category, Quantity & Unit, Target Price, Incoterm, Delivery Timeline, Destination Port & Country, Quality Specifications) prevent low-intent or incomplete RFQ spam.
+- **Android Native Intent Interception & Deep-Link UPI Payment Engine:**
+  - `MainActivity.java` integrates custom `BridgeWebViewClient.shouldOverrideUrlLoading` that intercepts deep-link schemes (`upi://`, `tez://`, `phonepe://`, `paytmmp://`, `bhim://`) and `intent://` URIs, launching native UPI apps (Google Pay, PhonePe, Paytm, BHIM) directly.
+  - `AndroidManifest.xml` includes `<queries>` declarations for payment apps, and Razorpay is configured with `webview_intent: true` and full payment methods (UPI, Card, Netbanking, Wallets, EMI).
+- **Multi-Select & Custom Industry Categories in Settings:**
+  - Interactive chip selector in Settings supporting standard sector toggling alongside custom industry tag creation and deletion.
+- **High-Priority Heads-Up Push Notifications Channel (v2) & Alert Center:**
+  - Android notification channel `aaba_trade_alerts_v2` with `IMPORTANCE_HIGH` heads-up alerts and native OS default ringtone routing.
+  - In-app notification diagnostic dashboard in Settings allowing users to verify notification status and re-register device FCM tokens.
+- **Branded In-App Splash Screen (`AppSplashScreen`):**
+  - Custom high-resolution splash screen animation with AABA emblem, dark navy gold-accented styling, and seamless fade-out transition into the workspace.
+- **Production Android App Bundle (.aab) Build Pipeline (v1.1.8, Build 11):**
+  - Production signed release bundle (`app-release.aab`) built via `gradlew bundleRelease` with PKCS12 upload keystore (`aaba-upload-key.jks`) for Google Play Store Internal Testing.
 - **Firebase Cloud Messaging (FCM) Native Push Notification Engine:**
   - Automated push notifications powered by `@capacitor/push-notifications` on Android/iOS and backend `firebase-admin` / Google FCM v1 HTTP API.
   - Device `fcm_token` registration and automatic dispatch for new RFQ matches, quote submissions, trade desk messages, counter-offers, deal acceptances, and reviews.
@@ -94,8 +116,9 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
             │
             ▼
 [2. Compulsory Profile & Compliance Verification]
-  Supplier completes company details, contact person, WhatsApp, location, GST/PAN (India) & overview
-  Tier automatically upgraded to "Verified" (GST & PAN strictly required to unlock leads or quote)
+  • Indian Suppliers: Compulsory 15-digit GST & 10-digit PAN, company details, contact person & WhatsApp
+  • Overseas Importers: Compulsory government Company Registration (CR) Number & destination ports
+  Tier upgraded to "Verified" (required to post RFQs, unlock leads, or submit quotations)
             │
             ▼
 [3. Compulsory Supplier Catalog Setup]
@@ -105,12 +128,12 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
             ▼
 [4. Masked Demand Generation (RFQ Creation)]
   Importer posts verified RFQ (HS Code, Target Price, Specs, Delivery Timeline, Port, Incoterm)
-  Buyer company & contact details remain privacy-masked on open market
+  All RFQ fields strictly validated; buyer company & contact details remain privacy-masked on open market
             │
             ▼
 [5. Real-Time Category-Matched Notification]
   System identifies all Verified & Gold Shield suppliers matching the RFQ category
-  Instant in-app notification dispatched to eligible suppliers
+  Instant in-app notification & FCM push notification dispatched to eligible suppliers
             │
             ▼
 [6. Exporter Discovery, Lead Unlock & Quoting]
@@ -130,6 +153,7 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
             │
             ▼
 [8. Mutual Handshake, Term Synchronization & Deal Finalization]
+  Quotation cannot be accepted while counter-proposals are pending in Trade Desk
   Buyer or Exporter accepts all pending counters and finalizes terms ──> Mutual Deal Closed!
   • All agreed terms (unit price, incoterm, delivery days, sample offer) synchronize to the quote
   • Total Value is automatically computed as Unit Price × Quantity for 100% mathematical accuracy
@@ -204,6 +228,42 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
 ### 12. Direct Calls-App Intent & Public Android APK Distribution
 - Product catalog `Contact Supplier` triggers native `tel:<phone>` URI intent to launch the device's default dialer immediately.
 - Vite and Nitro development and production servers automatically serve `/app-debug.apk` with `application/vnd.android.package-archive` and attachment headers for seamless 1-click mobile download and installation.
+- Backend endpoint `/api/download-apk/` dynamically serves either `release` or `debug` APK variants based on query parameters (`?variant=release`).
+
+### 13. International Buyer Company Registration (CR) Number Validation
+- Dual verification framework: while Indian suppliers are validated via 15-digit GST and 10-digit PAN, international buyers (African, Arab, and overseas importers) are required to provide a valid government-issued **Company Registration (CR) Number**.
+- Implemented in Django `Profile.company_registration_number` (migration `0008_profile_company_registration_number.py`), exposed in `ProfileSerializer`, and enforced in `CompleteProfileModal` and `Settings`.
+- `RFQRequestViewSet` strictly blocks creating or updating RFQ requirements if an international buyer lacks a valid CR number, guaranteeing that posted demand originates exclusively from authenticated corporate entities.
+
+### 14. Trade Desk Mutual Acceptance Guard on Quotation Acceptance
+- Prevents premature closing of deals on initial/stale quotation terms while negotiations or counter-offers are active (`under_negotiation` or `counter_status == 'pending'`).
+- `RFQQuoteViewSet.update` and `CompareQuotesModal` / `my-needs/$rfqId.tsx` enforce that all counter parameters proposed in the Trade Desk must be mutually accepted before the quote can be accepted.
+- If terms are mutually agreed in the Trade Desk, finalizing the deal automatically locks in the agreed unit price, currency, and Incoterm from the Trade Desk and recalculates the total deal value dynamically ($\text{Total} = \text{Agreed Unit Price} \times \text{RFQ Quantity}$).
+- Dynamic real-time banners in `CompareQuotesModal` and `my-needs/$rfqId.tsx` display the exact negotiation state (Pending Counter Target Price, Counter Proposal Received, or Mutually Agreed).
+
+### 15. Android Native Intent Interception & Deep-Link UPI Payment Engine
+- `MainActivity.java` extends Capacitor's `BridgeWebViewClient` with custom `shouldOverrideUrlLoading` that intercepts deep-link schemes (`upi://`, `tez://`, `phonepe://`, `paytmmp://`, `bhim://`) and `intent://` URIs, launching native UPI apps directly or alerting users if no UPI app is installed.
+- Android manifest declarations (`<queries>`) allow inter-process intent resolution on Android 11+ without package visibility restrictions.
+- Razorpay checkout is configured with `webview_intent: true` and enabled wallet/emi/paylater options for seamless in-app payment execution.
+
+### 16. Multi-Select Industry Taxonomy & Custom Tagging Engine
+- Completely modernized the Industry section in `Settings`: users can select multiple industries from standard options (`Agro`, `Textiles`, `Spices`, `Engineering`, etc.), type and add custom industry categories dynamically, and remove custom badges.
+- Full parity across registration onboarding, profile modal, and settings management.
+
+### 17. Heads-Up Android Notification Channel (v2) & Web AudioContext Autoplay
+- Notification channel updated to `aaba_trade_alerts_v2` with `IMPORTANCE_HIGH` (heads-up pop-up banner over active apps) and vibration/lights. Leaving sound parameter omitted enables the native Android OS default notification ringtone without missing resource errors.
+- In-app push notifications dashboard under Settings (`tabs: notifications`) allowing users to check push status and re-register FCM device tokens.
+- Web `AudioContext` autoplay resume handling to prevent silenced in-browser notification chimes.
+
+### 18. Branded In-App Splash Screen (`AppSplashScreen`)
+- High-fidelity splash screen component featuring the AABA emblem, glowing pulsing background, brand gold accents, and animated fade-out transition.
+- Integrated into `WorkspaceShell` and app initialization, hiding native splash automatically via `@capacitor/splash-screen`.
+
+### 19. Google Play Internal Testing Release Bundle (.AAB) & Versioning
+- Release bundle (`app-release.aab`) generated via `gradlew bundleRelease` for Google Play Store Internal Testing.
+- Signed with PKCS12 upload keystore (`aaba-upload-key.jks`, alias `aaba`).
+- Version bumped to `versionCode 11` and `versionName "1.1.8"`.
+- Verified signature via `jarsigner -verify`.
 
 ---
 
@@ -236,6 +296,7 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
 | `GET` | `/api/notifications/` | IsAuthenticated | Fetch in-app notifications |
 | `GET` | `/api/arab-opportunities/` | AllowAny | Browse GCC & African procurement tenders |
 | `GET` | `/api/knowledge-articles/` | AllowAny | Browse trade compliance guides |
+| `GET` | `/api/download-apk/` | AllowAny | Download APK package (`?variant=release` or `?variant=debug`) |
 
 ---
 
@@ -265,7 +326,7 @@ src/routes/
     │   ├── index.tsx                        # Trade compliance knowledge hub
     │   └── $articleId.tsx                   # In-depth compliance playbook & official links
     ├── notifications.tsx                    # In-app notifications center with filter & bulk read actions
-    └── settings.tsx                         # Profile credentials (GST/PAN) & catalog management
+    └── settings.tsx                         # Profile credentials (GST/PAN/CR), industry tags, push diagnostic & catalog
 ```
 
 ---
@@ -274,7 +335,10 @@ src/routes/
 
 - **TypeScript Type Safety:** Passes `npx tsc --noEmit` with **0 errors**.
 - **Django Health Check:** Passes `python manage.py check` with **0 issues**.
-- **Production Build:** Passes `npm run build` with complete Nitro SSR packaging.
+- **Database Migrations:** All migrations cleanly applied up to `0008_profile_company_registration_number.py` and `0017_alter_notification_notification_type_and_more.py`.
+- **Production Web Build:** Passes `npm run build:spa` and `npm run build` with complete packaging.
+- **Capacitor Mobile Sync:** Passes `npx cap sync android` with clean asset copying and 6 active plugins.
+- **Android App Bundle (.AAB) Release Build:** Passes `gradlew bundleRelease` producing signed bundle `app-release.aab` (4.52 MB), Version `1.1.8`, Build `11`, signed with `aaba-upload-key.jks`, jar signature verified for Google Play Console Internal Testing.
 - **Mobile Responsive:** All modals, quote comparison cards, and action buttons audited for small-viewport integrity.
 
 ---

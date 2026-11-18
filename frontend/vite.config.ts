@@ -5,6 +5,7 @@ import { tanstackStart } from "@tanstack/react-start/plugin/vite";
 import viteReact from "@vitejs/plugin-react";
 import { nitro } from "nitro/vite";
 import path from "node:path";
+import fs from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const __filename = fileURLToPath(import.meta.url);
@@ -22,9 +23,15 @@ export default defineConfig(({ command }) => ({
       name: "serve-apk-mime",
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
-          if (req.url && req.url.startsWith("/app-debug.apk")) {
-            res.setHeader("Content-Type", "application/vnd.android.package-archive");
-            res.setHeader("Content-Disposition", 'attachment; filename="app-debug.apk"');
+          if (req.url && (req.url === "/app-debug.apk" || req.url.startsWith("/app-debug.apk?"))) {
+            const apkPath = path.resolve(__dirname, "android/app/build/outputs/apk/debug/app-debug.apk");
+            if (fs.existsSync(apkPath)) {
+              res.setHeader("Content-Type", "application/vnd.android.package-archive");
+              res.setHeader("Content-Disposition", 'attachment; filename="app-debug.apk"');
+              res.setHeader("Content-Length", fs.statSync(apkPath).size);
+              fs.createReadStream(apkPath).pipe(res);
+              return;
+            }
           }
           next();
         });

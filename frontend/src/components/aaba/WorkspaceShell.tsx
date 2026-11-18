@@ -1,6 +1,8 @@
+import { AppSplashScreen } from "@/components/aaba/AppSplashScreen";
 import { Link, useNavigate, useRouterState, Navigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState, useEffect, useRef, type ReactNode } from "react";
+import { triggerHaptic } from "@/lib/capacitor";
 import { playNotificationSound, triggerHapticAlert } from "@/lib/push-notifications";
 import { djangoApi } from "@/lib/api";
 import { useProfile } from "@/lib/auth";
@@ -185,14 +187,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
   }
 
   if (isLoading || !profile) {
-    return (
-      <div className="min-h-screen flex items-center justify-center p-10 text-sm text-muted-foreground bg-background">
-        <div className="flex flex-col items-center gap-3">
-          <div className="size-6 animate-spin rounded-full border-2 border-primary border-t-transparent" />
-          <p>Loading your workspace…</p>
-        </div>
-      </div>
-    );
+    return <AppSplashScreen inline message="AUTHENTICATING" />;
   }
 
   const isAdmin = profile.email === "admin@aaba.com" || Boolean((profile as any).is_staff);
@@ -282,6 +277,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 preload="intent"
+                onClick={() => triggerHaptic("light")}
                 className={cn(
                   "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 shrink-0 relative active:scale-95",
                   active
@@ -314,7 +310,9 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                   Action required: Complete your profile ({completeness.percentage}% complete).
                 </span>{" "}
                 <span className="hidden md:inline text-muted-foreground break-words">
-                  Complete your business details and contact information to unlock full features.
+                  {profile.role === "buyer"
+                    ? `Missing: ${completeness.missingFields.map((f) => f.label).join(", ")}. Required before posting RFQs.`
+                    : "Complete your business details and GST/PAN to quote on live requirements."}
                 </span>
               </div>
             </div>
@@ -372,8 +370,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
                 key={item.to}
                 to={item.to}
                 preload="intent"
+                onClick={() => triggerHaptic("light")}
                 className={cn(
-                  "relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 transition-all duration-200 active:scale-90",
+                  "relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 transition-all duration-200 active:scale-90 select-none",
+                  active && "before:absolute before:-top-1 before:h-0.5 before:w-6 before:rounded-full before:bg-primary before:shadow-[0_0_8px_rgba(20,72,145,0.7)]",
                   active ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground",
                 )}
               >

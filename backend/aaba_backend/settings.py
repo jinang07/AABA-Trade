@@ -31,7 +31,7 @@ _allowed_hosts_env = os.environ.get('DJANGO_ALLOWED_HOSTS', '')
 if _allowed_hosts_env:
     ALLOWED_HOSTS = [h.strip() for h in _allowed_hosts_env.split(',') if h.strip()]
 elif DEBUG:
-    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0', '*']
+    ALLOWED_HOSTS = ['localhost', '127.0.0.1', '0.0.0.0', '187.127.142.136', 'crm.medexcellenceindia.com', '.medexcellenceindia.com', '*']
 else:
     ALLOWED_HOSTS = []
 
@@ -169,6 +169,15 @@ CSRF_TRUSTED_ORIGINS = [
     'http://127.0.0.1:5173',
     'http://10.0.2.2:8000',
     'http://10.0.2.2:8080',
+    'http://10.231.151.115:8000',
+    'http://10.231.151.115:8080',
+    'http://10.231.151.115:5173',
+    'https://crm.medexcellenceindia.com',
+    'http://crm.medexcellenceindia.com',
+    'https://187.127.142.136',
+    'http://187.127.142.136',
+    'http://187.127.142.136:8000',
+    'http://crm.medexcellenceindia.com:8000',
     'http://10.246.70.51:8000',
     'http://10.246.70.51:8080',
     'http://192.168.29.57:8000',

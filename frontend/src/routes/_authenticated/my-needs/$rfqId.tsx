@@ -143,17 +143,32 @@ function CompareQuotes() {
 
   async function accept(quote: (typeof quotes)[number]) {
     if (!profile || !rfq) return;
+
+    if (quote.active_negotiation?.is_negotiating) {
+      toast.error("Negotiation in progress", {
+        description: "Counter-offer is pending. Deal cannot be closed until terms are mutually accepted in the Trade Desk.",
+      });
+      setSelectedQuoteForDesk(quote);
+      setTradeDeskOpen(true);
+      return;
+    }
+
     try {
-      const now = new Date().toISOString();
-      await djangoApi.from("rfq_quotes").update({ status: "accepted" }).eq("id", quote.id);
-      await djangoApi
-        .from("rfq_requests")
-        .update({
-          status: "fulfilled",
-          fulfilled_at: now,
-          closed_deal_quote_id: quote.id,
-        })
-        .eq("id", rfq.id);
+      if (quote.active_negotiation?.is_agreed && quote.active_negotiation?.id) {
+        // Finalize through trade desk so mutual agreed pricing and terms are recorded
+        await djangoApi.leadDesks.finalizeDeal(quote.active_negotiation.id);
+      } else {
+        const now = new Date().toISOString();
+        await djangoApi.from("rfq_quotes").update({ status: "accepted" }).eq("id", quote.id);
+        await djangoApi
+          .from("rfq_requests")
+          .update({
+            status: "fulfilled",
+            fulfilled_at: now,
+            closed_deal_quote_id: quote.id,
+          })
+          .eq("id", rfq.id);
+      }
 
       // Invalidate queries to get refreshed data
       await queryClient.invalidateQueries();
@@ -343,6 +358,8 @@ function CompareQuotes() {
           {quotes.map((q) => {
             const isWinner = q.status === "accepted";
             const supplier = q.supplier;
+            const isNegotiating = Boolean(q.active_negotiation?.is_negotiating);
+            const isAgreed = Boolean(q.active_negotiation?.is_agreed);
 
             return (
               <article
@@ -423,6 +440,38 @@ function CompareQuotes() {
                     <p className="mt-3 text-xs text-muted-foreground leading-relaxed break-words whitespace-pre-line border-t border-border/40 pt-2">
                       Note: {q.notes}
                     </p>
+                  )}
+
+                  {/* Active Negotiation Status Banner */}
+                  {q.active_negotiation && (
+                    <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 space-y-1">
+                      <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
+                        <span className="flex items-center gap-1.5">
+                          <Bot className="size-3.5 text-amber-600 dark:text-amber-400 shrink-0" />
+                          {isNegotiating
+                            ? q.active_negotiation.counter_status === "pending"
+                              ? q.active_negotiation.last_counter_by === "buyer"
+                                ? "Pending Counter Target Price (Awaiting Exporter)"
+                                : "Counter Proposal Received from Exporter"
+                              : "Active Trade Desk Negotiation"
+                            : "Terms Mutually Agreed in Trade Desk"}
+                        </span>
+                        {q.active_negotiation.agreed_price ? (
+                          <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                            Agreed: {money(q.active_negotiation.agreed_price, q.active_negotiation.agreed_currency || q.currency)}
+                          </span>
+                        ) : q.active_negotiation.last_counter_price ? (
+                          <span className="font-bold text-amber-700 dark:text-amber-300">
+                            Counter: {money(q.active_negotiation.last_counter_price, q.active_negotiation.last_counter_currency || q.currency)}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-[11px] text-muted-foreground leading-relaxed">
+                        {isNegotiating
+                          ? "Deal cannot be closed until both parties reach mutual acceptance on counter terms."
+                          : "Both parties agreed! Deal can now be finalized at the mutually agreed price."}
+                      </p>
+                    </div>
                   )}
 
                   {/* WINNING SUPPLIER CONTACT DETAILS - Displayed directly to Buyer */}
@@ -549,7 +598,7 @@ function CompareQuotes() {
                 </div>
 
                 {/* Footer Buttons */}
-                <div className="mt-5 flex flex-wrap gap-2 pt-3 border-t border-border/40 min-w-0">
+                <div className="mt-5 flex flex-wrap items-center gap-2 pt-3 border-t border-border/40 min-w-0">
                   {isWinner ? (
                     <Button disabled className="bg-emerald-600 text-white shrink-0">
                       ✓ Deal Awarded
@@ -558,14 +607,45 @@ function CompareQuotes() {
                     <Button disabled variant="outline" className="shrink-0 opacity-70">
                       Deal Closed (Other Supplier)
                     </Button>
+                  ) : isNegotiating ? (
+                    /* HIDE THE ACCEPT BUTTON WHILE NEGOTIATION IS GOING ON */
+                    <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 text-xs font-semibold shrink-0">
+                      <Clock className="size-3.5 text-amber-600 dark:text-amber-400 animate-pulse" />
+                      <span>
+                        {q.active_negotiation?.counter_status === "pending"
+                          ? q.active_negotiation.last_counter_by === "buyer"
+                            ? "Awaiting Exporter Acceptance"
+                            : "Counter Received (Review in Desk)"
+                          : "Negotiation in Progress"}
+                      </span>
+                    </div>
+                  ) : isAgreed ? (
+                    /* Mutually agreed terms reached: allow accepting the negotiated deal! */
+                    <Button
+                      onClick={() => accept(q)}
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold gap-1.5 shrink-0 shadow-sm cursor-pointer"
+                    >
+                      <Handshake className="size-4" />
+                      Accept Agreed Deal (
+                      {money(
+                        q.active_negotiation?.agreed_price ?? q.unit_price,
+                        q.active_negotiation?.agreed_currency ?? q.currency
+                      )}
+                      )
+                    </Button>
                   ) : (
-                    <Button onClick={() => accept(q)} className="shrink-0">
+                    <Button onClick={() => accept(q)} className="shrink-0 cursor-pointer">
                       Accept quote
                     </Button>
                   )}
                   <Button
                     variant="outline"
-                    className="border-primary/40 text-primary hover:bg-primary/10 shrink-0 font-medium"
+                    className={cn(
+                      "shrink-0 font-medium cursor-pointer transition-all",
+                      isNegotiating
+                        ? "border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20 font-bold"
+                        : "border-primary/40 text-primary hover:bg-primary/10"
+                    )}
                     onClick={() => {
                       setSelectedQuoteForDesk(q);
                       setTradeDeskOpen(true);
@@ -712,7 +792,12 @@ function CompareQuotes() {
       {selectedQuoteForDesk && rfq && (
         <LeadQualificationDeskModal
           open={tradeDeskOpen}
-          onOpenChange={setTradeDeskOpen}
+          onOpenChange={(open) => {
+            setTradeDeskOpen(open);
+            if (!open) {
+              queryClient.invalidateQueries({ queryKey: ["rfq-detail", rfqId] });
+            }
+          }}
           rfqId={rfq.id}
           supplierId={selectedQuoteForDesk.supplier_id || selectedQuoteForDesk.supplier?.id}
           quoteId={selectedQuoteForDesk.id}

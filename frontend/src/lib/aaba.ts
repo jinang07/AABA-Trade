@@ -68,7 +68,11 @@ export function money(value: number | null | undefined, currency?: string | null
 
 export function shortDate(value: string | null | undefined) {
   if (!value) return "—";
-  return new Date(value).toLocaleDateString("en-GB", {
+  const parsed = new Date(value);
+  if (isNaN(parsed.getTime())) {
+    return value;
+  }
+  return parsed.toLocaleDateString("en-GB", {
     day: "2-digit",
     month: "short",
     year: "numeric",
@@ -287,6 +291,18 @@ export function getProfileCompleteness(profile: Profile | null | undefined): Pro
         valid: Boolean(profile.pan_number?.trim()),
       },
     );
+  } else {
+    // For buyers/importers, Company Registration Number is mandatory before posting RFQs.
+    // Backward-compatible fallback: checks both company_registration_number and gst_number (used by remote backends).
+    const buyerCr =
+      profile.company_registration_number?.trim() ||
+      profile.gst_number?.trim() ||
+      "";
+    checks.push({
+      key: "company_registration_number",
+      label: "Company Registration Number",
+      valid: Boolean(buyerCr),
+    });
   }
 
   const totalCount = checks.length;

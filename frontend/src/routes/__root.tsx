@@ -18,7 +18,8 @@ import {
 
 } from "@tanstack/react-router";
 
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { AppSplashScreen } from "@/components/aaba/AppSplashScreen";
 
 
 
@@ -32,7 +33,8 @@ import { djangoApi } from "@/lib/api";
 
 import { initNativeFeatures } from "@/lib/capacitor";
 
-import { initPushNotifications, syncDeviceFcmToken } from "@/lib/push-notifications";
+import { initPushNotifications, syncDeviceFcmToken, requestPushPermissionAndRegister, getPushPermissionStatus } from "@/lib/push-notifications";
+import { Capacitor } from "@capacitor/core";
 
 
 
@@ -262,7 +264,15 @@ function RootShell({ children }: { children: ReactNode }) {
 
 
 
+let hasShownInitialAppSplash = false;
+
 function RootComponent() {
+  const [showSplash, setShowSplash] = useState(() => !hasShownInitialAppSplash);
+
+  const handleSplashFinish = () => {
+    hasShownInitialAppSplash = true;
+    setShowSplash(false);
+  };
 
   const { queryClient } = Route.useRouteContext();
 
@@ -280,6 +290,14 @@ function RootComponent() {
 
     initNativeFeatures();
     syncDeviceFcmToken();
+
+    if (Capacitor.isNativePlatform()) {
+      getPushPermissionStatus().then((perm) => {
+        if (perm === "prompt") {
+          requestPushPermissionAndRegister().catch(() => {});
+        }
+      });
+    }
 
     initPushNotifications((targetLink) => {
 
@@ -310,6 +328,9 @@ function RootComponent() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
 
       if (event === "SIGNED_IN") {
+        if (Capacitor.isNativePlatform()) {
+          requestPushPermissionAndRegister().catch(() => {});
+        }
         syncDeviceFcmToken();
 
         const storedToken = typeof window !== "undefined" ? localStorage.getItem("aaba_fcm_token") : null;
@@ -337,6 +358,13 @@ function RootComponent() {
   return (
 
     <QueryClientProvider client={queryClient}>
+      {showSplash && (
+        <AppSplashScreen
+          minDuration={1600}
+          isLoading={isNavigating}
+          onFinish={handleSplashFinish}
+        />
+      )}
 
       {isNavigating && <div className="route-progress-line" />}
 

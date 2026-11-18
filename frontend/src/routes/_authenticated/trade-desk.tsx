@@ -197,9 +197,19 @@ function TradeDeskPage() {
       {/* Main Trade Desk List */}
       <div className="space-y-4">
         {isLoading && (
-          <div className="surface p-12 text-center text-sm text-muted-foreground rounded-2xl">
-            <Bot className="size-6 animate-spin mx-auto text-primary mb-2" />
-            Loading your active trade conversations...
+          <div className="grid gap-4 md:grid-cols-2">
+            {[1, 2, 3, 4].map((i) => (
+              <div key={i} className="surface p-5 sm:p-6 rounded-2xl animate-pulse space-y-4">
+                <div className="flex items-center gap-3">
+                  <div className="size-10 bg-muted rounded-full" />
+                  <div className="space-y-1.5 flex-1">
+                    <div className="h-4 bg-muted rounded w-1/3" />
+                    <div className="h-3 bg-muted rounded w-1/2" />
+                  </div>
+                </div>
+                <div className="h-4 bg-muted rounded w-4/5" />
+              </div>
+            ))}
           </div>
         )}
 

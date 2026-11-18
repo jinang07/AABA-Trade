@@ -31,6 +31,9 @@ export function useProfile() {
           .maybeSingle();
 
         if (data && !error) {
+          if (data.role === "buyer" && !data.company_registration_number && data.gst_number) {
+            data.company_registration_number = data.gst_number;
+          }
           if (typeof window !== "undefined") {
             localStorage.setItem("aaba_django_profile", JSON.stringify(data));
           }
@@ -44,7 +47,11 @@ export function useProfile() {
       const cached = typeof window !== "undefined" ? localStorage.getItem("aaba_django_profile") : null;
       if (cached) {
         try {
-          return JSON.parse(cached) as Profile;
+          const parsed = JSON.parse(cached) as Profile;
+          if (parsed && parsed.role === "buyer" && !parsed.company_registration_number && parsed.gst_number) {
+            parsed.company_registration_number = parsed.gst_number;
+          }
+          return parsed;
         } catch {
           // ignore
         }

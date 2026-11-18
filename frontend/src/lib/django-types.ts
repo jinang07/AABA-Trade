@@ -12,6 +12,7 @@ export interface Profile {
   state: string | null;
   phone: string | null;
   whatsapp: string | null;
+  company_registration_number?: string | null;
   gst_number?: string | null;
   pan_number?: string | null;
   about: string | null;
@@ -121,6 +122,20 @@ export interface RFQQuote {
   buyer_company_name?: string;
   buyer_country?: string;
   buyer_id?: string;
+  active_negotiation?: {
+    id: string;
+    status: string;
+    counter_status: string;
+    last_counter_by: string;
+    last_counter_type?: string;
+    last_counter_summary?: string;
+    last_counter_price?: number;
+    last_counter_currency?: string;
+    agreed_price?: number;
+    agreed_currency?: string;
+    is_negotiating: boolean;
+    is_agreed: boolean;
+  } | null;
 }
 
 export interface AttachedDocument {

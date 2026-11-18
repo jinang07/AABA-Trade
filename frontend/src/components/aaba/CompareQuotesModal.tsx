@@ -23,6 +23,7 @@ import {
   Tag,
   Package,
   Bot,
+  Handshake,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LeadQualificationDeskModal } from "@/components/aaba/LeadQualificationDeskModal";
@@ -141,6 +142,8 @@ export function CompareQuotesModal({
               const isLowestPrice = minPrice !== null && Number(q.unit_price) === minPrice;
               const isFastest = minLeadTime !== null && Number(q.production_days) === minLeadTime;
               const isAccepted = q.status === "accepted";
+              const isNegotiating = Boolean(q.active_negotiation?.is_negotiating);
+              const isAgreed = Boolean(q.active_negotiation?.is_agreed);
 
               return (
                 <div
@@ -253,31 +256,47 @@ export function CompareQuotesModal({
 
                   {/* Actions */}
                   <div className="mt-4 pt-3 border-t border-border/50 flex flex-col gap-2">
-                    <Button
-                      size="sm"
-                      onClick={() => handleAccept(q)}
-                      disabled={isAccepted || acceptingId === q.id}
-                      className={cn(
-                        "w-full text-xs font-bold gap-1.5 cursor-pointer shadow-xs",
-                        isAccepted
-                          ? "bg-emerald-600 hover:bg-emerald-600 text-white cursor-default"
-                          : "bg-primary text-primary-foreground hover:bg-primary/90"
-                      )}
-                    >
-                      {isAccepted ? (
-                        <>
-                          <CheckCircle2 className="size-3.5" />
-                          Awarded Contract
-                        </>
-                      ) : acceptingId === q.id ? (
-                        "Accepting…"
-                      ) : (
-                        <>
-                          <Award className="size-3.5" />
-                          Accept & Award Quote
-                        </>
-                      )}
-                    </Button>
+                    {isAccepted ? (
+                      <Button
+                        size="sm"
+                        disabled
+                        className="w-full text-xs font-bold gap-1.5 bg-emerald-600 text-white cursor-default"
+                      >
+                        <CheckCircle2 className="size-3.5" />
+                        Awarded Contract
+                      </Button>
+                    ) : isNegotiating ? (
+                      <div className="w-full text-center text-xs font-semibold py-1.5 px-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1.5">
+                        <Clock className="size-3.5 text-amber-600 dark:text-amber-400 animate-pulse" />
+                        <span>Negotiation in Progress (Use Trade Desk)</span>
+                      </div>
+                    ) : isAgreed ? (
+                      <Button
+                        size="sm"
+                        onClick={() => handleAccept(q)}
+                        disabled={acceptingId === q.id}
+                        className="w-full text-xs font-bold gap-1.5 bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer"
+                      >
+                        <Handshake className="size-3.5" />
+                        Accept Agreed Deal ({money(q.active_negotiation?.agreed_price ?? q.unit_price, q.active_negotiation?.agreed_currency ?? q.currency)})
+                      </Button>
+                    ) : (
+                      <Button
+                        size="sm"
+                        onClick={() => handleAccept(q)}
+                        disabled={acceptingId === q.id}
+                        className="w-full text-xs font-bold gap-1.5 cursor-pointer shadow-xs bg-primary text-primary-foreground hover:bg-primary/90"
+                      >
+                        {acceptingId === q.id ? (
+                          "Accepting…"
+                        ) : (
+                          <>
+                            <Award className="size-3.5" />
+                            Accept & Award Quote
+                          </>
+                        )}
+                      </Button>
+                    )}
 
                     <Button
                       type="button"

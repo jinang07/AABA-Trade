@@ -469,9 +469,20 @@ function ProductCatalogDirectory() {
       </div>
 
       {isLoadingCatalog && (
-        <div className="surface p-12 text-center text-sm text-muted-foreground space-y-2">
-          <div className="size-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p>Loading export-ready products…</p>
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5 min-w-0">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="surface p-5 sm:p-6 rounded-2xl animate-pulse space-y-4">
+              <div className="aspect-video w-full bg-muted rounded-xl" />
+              <div className="space-y-2">
+                <div className="h-5 bg-muted rounded w-2/3" />
+                <div className="h-4 bg-muted rounded w-1/2" />
+              </div>
+              <div className="pt-2 flex justify-between border-t border-border/50">
+                <div className="h-4 bg-muted rounded w-1/4" />
+                <div className="h-4 bg-muted rounded w-1/4" />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

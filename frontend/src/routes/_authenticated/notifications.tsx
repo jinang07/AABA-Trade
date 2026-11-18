@@ -1,6 +1,8 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { requestPushPermissionAndRegister, getPushPermissionStatus } from "@/lib/push-notifications";
+import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import { djangoApi } from "@/lib/api";
 import { useProfile } from "@/lib/auth";
@@ -9,6 +11,7 @@ import { shortDate } from "@/lib/aaba";
 import { Button } from "@/components/ui/button";
 import {
   Bell,
+  BellRing,
   Heart,
   FileText,
   CheckCircle2,
@@ -46,6 +49,13 @@ function NotificationsPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [filter, setFilter] = useState<"all" | "unread">("all");
+  const [pushStatus, setPushStatus] = useState<"granted" | "denied" | "prompt">("granted");
+
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      getPushPermissionStatus().then(setPushStatus);
+    }
+  }, []);
 
   const isSupplier = profile?.role === "supplier";
 
@@ -238,6 +248,37 @@ function NotificationsPage() {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6 min-w-0">
+      {/* Push Notification Banner on Mobile */}
+      {Capacitor.isNativePlatform() && pushStatus !== "granted" && (
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 p-4 rounded-xl border border-primary/30 bg-primary/10 shadow-xs animate-in fade-in">
+          <div className="flex items-center gap-3">
+            <div className="p-2 rounded-lg bg-primary/20 text-primary">
+              <BellRing className="size-5 shrink-0" />
+            </div>
+            <div>
+              <p className="text-sm font-semibold text-foreground">Turn on Instant Push Alerts</p>
+              <p className="text-xs text-muted-foreground">Receive heads-up alerts on your phone whenever buyers request quotes or send messages.</p>
+            </div>
+          </div>
+          <Button
+            size="sm"
+            onClick={async () => {
+              const ok = await requestPushPermissionAndRegister();
+              if (ok) {
+                setPushStatus("granted");
+                toast.success("Push notifications enabled!");
+              } else {
+                toast.error("Please allow notifications in your phone's Settings > Apps > AABA.");
+              }
+            }}
+            className="shrink-0 text-xs font-semibold cursor-pointer gap-1.5"
+          >
+            <Bell className="size-3.5" />
+            Allow Alerts
+          </Button>
+        </div>
+      )}
+
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-border/50 pb-4">
         <div className="space-y-1 min-w-0">
@@ -316,9 +357,16 @@ function NotificationsPage() {
 
       {/* Loading state */}
       {isLoading && (
-        <div className="surface p-12 text-center text-sm text-muted-foreground space-y-2">
-          <div className="size-8 border-3 border-primary border-t-transparent rounded-full animate-spin mx-auto" />
-          <p>Loading your notifications…</p>
+        <div className="space-y-3">
+          {[1, 2, 3, 4].map((i) => (
+            <div key={i} className="surface p-4 rounded-xl animate-pulse flex items-center gap-3">
+              <div className="size-10 bg-muted rounded-full shrink-0" />
+              <div className="space-y-2 flex-1">
+                <div className="h-4 bg-muted rounded w-2/5" />
+                <div className="h-3 bg-muted rounded w-4/5" />
+              </div>
+            </div>
+          ))}
         </div>
       )}
 

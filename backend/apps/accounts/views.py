@@ -362,6 +362,7 @@ class ProfileViewSet(viewsets.ModelViewSet):
 
 def _recalculate_tier(profile: Profile) -> None:
     """Recalculate and persist verification_tier based on profile completeness."""
+    buyer_cr = profile.company_registration_number or (profile.role == 'buyer' and profile.gst_number) or ''
     is_profile_complete = bool(
         profile.company_name and profile.company_name.strip() and
         profile.contact_name and profile.contact_name.strip() and
@@ -370,14 +371,17 @@ def _recalculate_tier(profile: Profile) -> None:
         profile.country and profile.country.strip() and
         profile.city and profile.city.strip() and
         profile.about and len(profile.about.strip()) >= 10 and
-        profile.industry_categories and len(profile.industry_categories) > 0
+        profile.industry_categories and len(profile.industry_categories) > 0 and
+        (profile.role != 'buyer' or bool(buyer_cr and str(buyer_cr).strip())) and
+        (profile.role != 'supplier' or (profile.gst_number and profile.gst_number.strip() and profile.pan_number and profile.pan_number.strip()))
     )
     has_basics = bool(
         profile.company_name and profile.company_name.strip() and
         profile.contact_name and profile.contact_name.strip() and
         profile.phone and profile.phone.strip() and
         profile.country and profile.country.strip() and
-        profile.city and profile.city.strip()
+        profile.city and profile.city.strip() and
+        (profile.role != 'buyer' or bool(buyer_cr and str(buyer_cr).strip()))
     )
     if profile.role == 'supplier':
         is_pro = bool(profile.is_subscribed and profile.subscription_plan in ['annual', 'yearly', 'monthly'])

@@ -126,6 +126,9 @@ class RFQRequestViewSet(viewsets.ModelViewSet):
                         missing.append("Phone Number")
                     if not (profile.whatsapp and profile.whatsapp.strip()):
                         missing.append("WhatsApp Number")
+                    buyer_cr = (profile.company_registration_number or profile.gst_number or '').strip()
+                    if not buyer_cr:
+                        missing.append("Company Registration Number")
                     if not (profile.country and profile.country.strip()):
                         missing.append("Country")
                     if not (profile.city and profile.city.strip()):
@@ -468,6 +471,33 @@ class RFQQuoteViewSet(viewsets.ModelViewSet):
         is_buyer = instance.rfq and instance.rfq.buyer == user_profile
         if not request.user.is_staff and not is_supplier and not is_buyer:
             return Response({'error': 'You do not have permission to modify this quotation.'}, status=status.HTTP_403_FORBIDDEN)
+
+        # Protect against closing deal at default terms while negotiation is active
+        if request.data.get('status') == 'accepted':
+            desk = instance.lead_desks.order_by('-updated_at').first()
+            if not desk and instance.rfq and instance.supplier:
+                desk = LeadQualificationDesk.objects.filter(rfq=instance.rfq, supplier=instance.supplier).order_by('-updated_at').first()
+
+            if desk and (desk.status == 'under_negotiation' or desk.counter_status == 'pending'):
+                return Response({
+                    'error': f'Negotiation is currently in progress ({desk.last_counter_summary or "counter offer pending"}). '
+                             f'Deal cannot be closed until the negotiated terms are mutually accepted inside the Trade Desk.'
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            # If mutually agreed terms exist in the Trade Desk, apply them to the quotation
+            if desk and desk.agreed_price:
+                instance.unit_price = desk.agreed_price
+                instance.currency = desk.agreed_currency or instance.currency
+                instance.price_incoterm = desk.agreed_incoterm or instance.price_incoterm
+                if instance.rfq and instance.rfq.quantity:
+                    try:
+                        instance.total_value = round(float(instance.unit_price) * float(instance.rfq.quantity), 2)
+                    except (ValueError, TypeError):
+                        pass
+                instance.save()
+                desk.status = 'terms_agreed'
+                desk.save(update_fields=['status'])
+
         return super().update(request, *args, **kwargs)
 
     def destroy(self, request, *args, **kwargs):
@@ -1975,10 +2005,20 @@ from django.conf import settings
 from django.http import FileResponse, Http404
 
 def download_apk(request):
-    apk_path = os.path.abspath(os.path.join(settings.BASE_DIR, '..', 'frontend', 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'))
-    if os.path.exists(apk_path):
-        response = FileResponse(open(apk_path, 'rb'), content_type='application/vnd.android.package-archive')
-        response['Content-Disposition'] = 'attachment; filename="aaba-trade.apk"'
-        response['Content-Length'] = os.path.getsize(apk_path)
-        return response
-    raise Http404("APK not found")
+    variant = request.GET.get('variant', 'release')
+    release_path = os.path.abspath(os.path.join(settings.BASE_DIR, '..', 'frontend', 'android', 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk'))
+    debug_path = os.path.abspath(os.path.join(settings.BASE_DIR, '..', 'frontend', 'android', 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk'))
+    
+    if variant == 'debug' and os.path.exists(debug_path):
+        apk_path = debug_path
+    elif os.path.exists(release_path):
+        apk_path = release_path
+    elif os.path.exists(debug_path):
+        apk_path = debug_path
+    else:
+        raise Http404("APK not found")
+
+    response = FileResponse(open(apk_path, 'rb'), content_type='application/vnd.android.package-archive')
+    response['Content-Disposition'] = 'attachment; filename="aaba-trade.apk"'
+    response['Content-Length'] = os.path.getsize(apk_path)
+    return response
