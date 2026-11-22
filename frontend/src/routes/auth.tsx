@@ -29,7 +29,6 @@ import {
 } from "@/components/ui/select";
 
 import { cn } from "@/lib/utils";
-import { requestPushPermissionAndRegister } from "@/lib/push-notifications";
 import { Capacitor } from "@capacitor/core";
 
 import { Eye, EyeOff, Phone, MessageSquare, ArrowLeft, Mail, CheckCircle2 } from "lucide-react";
@@ -290,9 +289,6 @@ function AuthPage() {
         if (error) throw error;
 
         sessionStorage.setItem("aaba_just_logged_in", "true");
-        if (Capacitor.isNativePlatform()) {
-          requestPushPermissionAndRegister().catch(() => {});
-        }
 
         if (data?.user) {
           queryClient.setQueryData(["auth-user"], data.user);
@@ -349,9 +345,6 @@ function AuthPage() {
       if (error) throw error;
 
       sessionStorage.setItem("aaba_just_logged_in", "true");
-        if (Capacitor.isNativePlatform()) {
-          requestPushPermissionAndRegister().catch(() => {});
-        }
 
       if (data?.user) {
         queryClient.setQueryData(["auth-user"], data.user);

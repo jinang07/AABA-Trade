@@ -646,4 +646,4 @@ class Command(BaseCommand):
         from django.core.management import call_command
         call_command('seed_opps_and_articles')
 
-        self.stdout.write(self.style.SUCCESS('Successfully reset database: 4 suppliers (3 products each), 4 buyers (3 requirements each), 1 admin, 5 articles, and 6 opportunities created.'))
+        self.stdout.write(self.style.SUCCESS('Successfully reset database: 4 suppliers (3 products each), 4 buyers (3 requirements each), 1 admin, 5 articles, and 5 opportunities created.'))

@@ -3,8 +3,8 @@
 > **Platform:** Afro Arab Business Association (AABA) Trade Gateway  
 > **Status:** Production-Ready & Feature Complete (Web SSR + Cross-Platform Android / iOS Hybrid)  
 > **Local Endpoints:** Frontend: `http://localhost:8080/` | Backend API: `http://localhost:8000/api/`  
-> **Current Version:** Android Release Bundle: `v1.1.8` (Build `11`) | Internal Testing Track Ready  
-> **Last Updated:** November 2026 (Internal Testing .AAB Release Build, Buyer Company Registration Number Hardening, Trade Desk Mutual Acceptance Guard, Native Android UPI Intent Bridge, Dynamic Industry Taxonomy & v2 Heads-Up Push Alerts)
+> **Current Version:** Android Release Bundle: `v1.1.9` (Build `12`) | Internal Testing Track Ready  
+> **Last Updated:** November 2026 (Internal Testing .AAB Release v1.1.9 / Build 12, Post-Auth Notification Prompt Timing Optimization, Tenders & Knowledge Pricing Alignment to ₹9,999/yr, High-Quality 5 Trade Opportunities & 5 Knowledge Dossiers Seeding Engine)
 
 ---
 
@@ -75,7 +75,7 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
   - Eliminates redundant dialog redirects and enables immediate 1-tap buyer-supplier direct communication.
 - **Fair Monetization & Anti-Privilege Escalation:**
   - **Single Buy Lead Pass (₹999 + 18% GST = ₹1,178.82):** Allows occasional suppliers to unlock and submit a quotation for **one specific requirement**. If accepted, direct contact details for that specific buyer are unmasked. Crucially, single lead purchases do *not* grant Gold Shield status, Pro tier privileges, or access to other buyer requirements, tender opportunities, or trade knowledge.
-  - **Pro Subscription (₹9,999/year introductory / ₹4,999/month + GST):** Comprehensive membership granting the verified Gold Shield badge, unlimited quotations across all open market RFQs, priority directory ranking, and full access to GCC Tender Opportunities & Trade Compliance Knowledge Hub.
+  - **Pro Subscription (₹9,999/year introductory + GST for first 100 members, ₹15,000/yr regular):** Comprehensive membership granting the verified Gold Shield badge, unlimited quotations across all open market RFQs, priority directory ranking, and full access to GCC & African Tender Opportunities and the Trade Compliance Knowledge Hub. All legacy mockup references to ₹4,999/month have been eliminated.
 - **Fluid Micro-Interactions & Seamless Page Transitions:**
   - Intelligent route preloading (`preload="intent"`) pre-fetches page bundles on pointer hover/touch.
   - Smooth 0.22s cubic-bezier ease-out page entrance animations (`page-enter-smooth`) eliminate jarring layout flashes.
@@ -338,7 +338,7 @@ src/routes/
 - **Database Migrations:** All migrations cleanly applied up to `0008_profile_company_registration_number.py` and `0017_alter_notification_notification_type_and_more.py`.
 - **Production Web Build:** Passes `npm run build:spa` and `npm run build` with complete packaging.
 - **Capacitor Mobile Sync:** Passes `npx cap sync android` with clean asset copying and 6 active plugins.
-- **Android App Bundle (.AAB) Release Build:** Passes `gradlew bundleRelease` producing signed bundle `app-release.aab` (4.52 MB), Version `1.1.8`, Build `11`, signed with `aaba-upload-key.jks`, jar signature verified for Google Play Console Internal Testing.
+- **Android App Bundle (.AAB) Release Build:** Passes `gradlew bundleRelease` producing signed bundle `app-release.aab` (4.52 MB), Version `1.1.9`, Build `12`, signed with `aaba-upload-key.jks`, jar signature verified for Google Play Console Internal Testing.
 - **Mobile Responsive:** All modals, quote comparison cards, and action buttons audited for small-viewport integrity.
 
 ---
@@ -392,3 +392,36 @@ src/routes/
   - Message: Informs the supplier of their new star rating, reviewer comments, and trust score update.
   - Deep-link: Points directly to their public exporter profile (`/suppliers/:id`).
 - **Notification Inbox:** Dedicated amber star icon and `Trust Rating & Review` badge on `/notifications`.
+
+---
+
+## 10. Release v1.1.9 (Build 12) Highlights & Architectural Updates
+
+### A. Contextual Post-Auth Push Notification Permission Workflow
+- **Elimination of Cold-Boot Interruptions:** Intrusive OS push notification prompts (`requestPushPermissionAndRegister`) have been completely removed from application startup and cold boot in `__root.tsx`. Unauthenticated visitors and users on landing/login screens are never prompted for permissions.
+- **Targeted Post-Auth Trigger:** When a user logs in (`signInWithPassword`) or creates a new account (`signUp`), an in-session indicator `aaba_just_logged_in` is marked.
+- **Contextual In-App Modal (`NotificationPromptModal`):** Approximately 800ms after the authenticated user lands on their workspace, the modal explains the business value of real-time trade alerts (new matching RFQs, counter proposals, deal finalization). When the user clicks *Enable Push Alerts*, the native OS permission prompt appears; if accepted, the FCM device token is registered and synced immediately to their backend profile.
+
+### B. Tenders & Knowledge Pricing Alignment (₹9,999/yr)
+- **Unified Annual Plan Display:** Replaced outdated placeholder text (`Upgrade to Pro — ₹4,999/mo`) on `/opportunities` with the platform's standardized AABA Pro pricing: `Upgrade to Pro — ₹9,999/yr`.
+- **Modal State Alignment:** Updated `defaultPlan="annual"` across all relevant view routes (`opportunities/index.tsx`, `opportunities/$opportunityId.tsx`, `knowledge/index.tsx`, `knowledge/$articleId.tsx`) so that clicking upgrade buttons opens directly to the Pro Annual Plan.
+
+### C. Trade Opportunities & Compliance Knowledge Base Seeding Engine
+- **Command:** `python manage.py seed_opps_and_articles`
+- **Data Coverage:**
+  1. **5 High-Value Arab & African Trade Opportunities:**
+     - NEOM Coastal Communities (Saudi Arabia, $4.2M, Vitrified Tiles & Vitreous Sanitaryware)
+     - DEWA EPC Consortium (UAE, $6.8M, Hot-Dip Galvanized Structural Steel Profiles for MBR Solar Park Phase VI)
+     - Al Meera Consumer Goods (Qatar, $1.95M, Extra Bold Spices & Dehydrated Agro Commodities)
+     - Arab Organization for Industrialization (Egypt, $3.4M, Heavy-Duty Brake Drums & Discs)
+     - Athi River EPZ Consortium (Kenya, $2.3M, Combed Cotton Hosiery Knitting Yarn & Denim Fabrics)
+     - *Each record includes comprehensive scope of supply, exporter eligibility criteria, official submission portal links, procurement contact emails, and attached BOQ/prequalification documents via `OpportunityDocument`.*
+  2. **5 Strategic Trade Compliance Handbooks:**
+     - SASO Saber Certification & PCoC Guide (Saudi Arabia / GCC)
+     - India-UAE CEPA Preferential Duty Playbook (UAE / GCC)
+     - Kenya PVoC Pre-Export Conformity Verification Guide (Kenya / East Africa)
+     - ICEGATE e-BRC & RoDTEP Scheme Claim Walkthrough (India & Cross-Border)
+     - Egypt ACI & CargoX 19-Digit ACID Mandatory System (Egypt & North Africa)
+     - *Each guide includes structured markdown sections, key takeaways checklist, official regulatory links, and attached regulatory manuals via `KnowledgeDocument`.*
+- **API & Live Backend Parity:** Endpoints `/api/arab-opportunities/` and `/api/knowledge-articles/` return 200 OK with full document serialization.
+

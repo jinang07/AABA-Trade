@@ -1,14 +1,20 @@
 import uuid
 from django.core.management.base import BaseCommand
-from apps.trade.models import KnowledgeArticle, ArabOpportunity
+from apps.trade.models import KnowledgeArticle, KnowledgeDocument, ArabOpportunity, OpportunityDocument
 
 class Command(BaseCommand):
-    help = 'Seed comprehensive Trade Opportunities (Arab & African Tenders) and Trade Compliance Knowledge Articles'
+    help = 'Seed exactly 5 comprehensive Trade Opportunities (Tenders) and 5 Trade Compliance Knowledge Articles with attached documents'
 
     def handle(self, *args, **kwargs):
-        self.stdout.write('Seeding Trade Opportunities and Knowledge Articles...')
+        self.stdout.write('Seeding Trade Opportunities and Knowledge Articles (5 each)...')
 
-        # 1. Seed Knowledge Articles
+        # Wipe existing documents, articles, and opportunities
+        KnowledgeDocument.objects.all().delete()
+        KnowledgeArticle.objects.all().delete()
+        OpportunityDocument.objects.all().delete()
+        ArabOpportunity.objects.all().delete()
+
+        # 1. 5 Comprehensive Knowledge Articles
         articles_data = [
             {
                 'title': 'SASO Saber Certification & PCoC Guide for Saudi Arabia Imports',
@@ -42,6 +48,18 @@ Saber is designed to protect consumers from non-conforming products and streamli
                 'pdf_url': 'https://saber.sa/resources/saso-saber-exporter-handbook-2026.pdf',
                 'pdf_name': 'SASO-Saber-Compliance-Handbook-2026.pdf',
                 'source_url': 'https://saber.sa',
+                'documents': [
+                    {
+                        'title': 'SASO Technical Regulation Manual (TR-2026)',
+                        'external_url': 'https://saber.sa/docs/saso-technical-regulation-manual.pdf',
+                        'file_size_display': '1.2 MB',
+                    },
+                    {
+                        'title': 'Saudi ZATCA Customs Clearance Checklist',
+                        'external_url': 'https://zatca.gov.sa/docs/customs-clearance-checklist-en.pdf',
+                        'file_size_display': '450 KB',
+                    }
+                ]
             },
             {
                 'title': 'India-UAE CEPA: How to Claim 0% Customs Duty on Over 90% Tariff Lines',
@@ -71,11 +89,23 @@ To qualify for zero customs duty upon arrival at UAE ports (Jebel Ali, Port Khal
                 'pdf_url': 'https://www.commerce.gov.in/trade-agreements/india-uae-cepa-handbook.pdf',
                 'pdf_name': 'India-UAE-CEPA-Tariff-Schedules-2026.pdf',
                 'source_url': 'https://www.commerce.gov.in',
+                'documents': [
+                    {
+                        'title': 'India-UAE CEPA Preferential Tariff Schedule',
+                        'external_url': 'https://www.commerce.gov.in/docs/cepa-tariff-concessions.pdf',
+                        'file_size_display': '2.4 MB',
+                    },
+                    {
+                        'title': 'DGFT Electronic COO Application Step-by-Step Guide',
+                        'external_url': 'https://coo.dgft.gov.in/manual/dgft-cepa-coo-guide.pdf',
+                        'file_size_display': '680 KB',
+                    }
+                ]
             },
             {
                 'title': 'Kenya PVoC: Pre-Export Verification of Conformity Guide for East Africa',
-                'category': 'Customs & Tariffs',
-                'region': 'East Africa (Kenya)',
+                'category': 'Customs & Clearance',
+                'region': 'East Africa (Kenya & EAC)',
                 'summary': 'Essential procedures to obtain the mandatory KEBS Certificate of Conformity (CoC) before dispatching containers to Mombasa Port, avoiding 15% CIF penalties and customs delays.',
                 'body': '''The Kenya Bureau of Standards (KEBS) enforces the Pre-Export Verification of Conformity (PVoC) program to ensure imported products comply with national safety, environmental, and health standards.
 
@@ -100,6 +130,18 @@ To qualify for zero customs duty upon arrival at UAE ports (Jebel Ali, Port Khal
                 'pdf_url': 'https://www.kebs.org/pvoc-guidelines-manual.pdf',
                 'pdf_name': 'Kenya-KEBS-PVoC-Exporter-Guide.pdf',
                 'source_url': 'https://www.kebs.org',
+                'documents': [
+                    {
+                        'title': 'KEBS PVoC Exporter Operating Manual 2026',
+                        'external_url': 'https://www.kebs.org/docs/pvoc-program-manual-2026.pdf',
+                        'file_size_display': '950 KB',
+                    },
+                    {
+                        'title': 'Mombasa Port Clearing Guidelines & Prohibited List',
+                        'external_url': 'https://www.kra.go.ke/docs/customs-mombasa-port-guide.pdf',
+                        'file_size_display': '520 KB',
+                    }
+                ]
             },
             {
                 'title': 'ICEGATE e-BRC & RoDTEP Scheme Claim Walkthrough for Indian Exporters',
@@ -125,10 +167,22 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'pdf_url': 'https://www.dgft.gov.in/ebrc-rodtep-guide.pdf',
                 'pdf_name': 'ICEGATE-eBRC-RoDTEP-Filing-Manual.pdf',
                 'source_url': 'https://www.icegate.gov.in',
+                'documents': [
+                    {
+                        'title': 'DGFT Self-Certification e-BRC User Handbook',
+                        'external_url': 'https://www.dgft.gov.in/docs/ebrc-user-guide.pdf',
+                        'file_size_display': '1.1 MB',
+                    },
+                    {
+                        'title': 'RoDTEP Rate Schedule & ICEGATE Credit Ledger Guide',
+                        'external_url': 'https://www.icegate.gov.in/docs/rodtep-schedule-icegate.pdf',
+                        'file_size_display': '830 KB',
+                    }
+                ]
             },
             {
                 'title': 'Egypt ACI & CargoX System: Filing Mandatory ACID Numbers for Seaport Clearance',
-                'category': 'Customs & Tariffs',
+                'category': 'Customs & Clearance',
                 'region': 'Egypt & North Africa',
                 'summary': 'Mandatory protocol for Indian exporters to register on CargoX blockchain platform and obtain the 19-digit ACID number before loading containers bound for Egyptian ports.',
                 'body': '''The Egyptian Ministry of Finance operates the Advance Cargo Information (ACI) system through the unified national customs platform Nafeza and the CargoX blockchain document transfer service.
@@ -149,10 +203,22 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'pdf_url': 'https://www.nafeza.gov.eg/en/site/aci-guide.pdf',
                 'pdf_name': 'Egypt-ACI-CargoX-Compliance-Guide.pdf',
                 'source_url': 'https://www.nafeza.gov.eg',
+                'documents': [
+                    {
+                        'title': 'Nafeza ACI Registration & CargoX Upload Guide',
+                        'external_url': 'https://www.nafeza.gov.eg/docs/nafeza-cargox-guide.pdf',
+                        'file_size_display': '1.4 MB',
+                    },
+                    {
+                        'title': 'Egyptian Customs Authority Resolution No. 38/2021 Reference',
+                        'external_url': 'https://www.customs.gov.eg/docs/decree-38-aci.pdf',
+                        'file_size_display': '780 KB',
+                    }
+                ]
             }
         ]
 
-        # 2. Seed Trade Opportunities (Tenders)
+        # 2. 5 Comprehensive Trade Opportunities (Tenders)
         opportunities_data = [
             {
                 'title': 'Supply of Anti-Slip Vitrified Tiles & Vitreous Sanitaryware for NEOM Coastal Communities',
@@ -168,12 +234,24 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'requirements': '• SASO Saber Product Certificate (PCoC) mandatory prior to award.\n• Palletized wooden crate export packing with shrink-wrap and corner protectors.\n• Minimum factory production capacity of 25,000 sq. meters/day.\n• Delivery terms: CIF Duba Port / Neom Port, Saudi Arabia.',
                 'submission_portal': 'https://etimad.sa',
                 'contact_email': 'neom-procurement@etimad.sa',
-                'status': 'Active'
+                'status': 'Active',
+                'documents': [
+                    {
+                        'title': 'NEOM Coastal Communities BOQ & Tile Schedules.pdf',
+                        'external_url': 'https://etimad.sa/docs/neom-boq-tiles-2026.pdf',
+                        'file_size_display': '2.8 MB',
+                    },
+                    {
+                        'title': 'NEOM Vendor Prequalification Criteria & Submission Form.pdf',
+                        'external_url': 'https://etimad.sa/docs/neom-prequalification-form.pdf',
+                        'file_size_display': '1.1 MB',
+                    }
+                ]
             },
             {
                 'title': 'Turnkey Supply of Hot-Dip Galvanized Structural Steel Profiles for Mohammed bin Rashid Solar Park',
                 'country': 'UAE',
-                'sector': 'Renewable Energy',
+                'sector': 'Renewable Energy & Power',
                 'buyer_entity': 'Dubai Electricity and Water Authority (DEWA) EPC Consortium',
                 'value_usd': 6800000.0,
                 'deadline': '2026-11-30',
@@ -184,7 +262,19 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'requirements': '• Steel Grade S355JR / ASTM A500 Grade B with minimum 450 g/m² zinc coating.\n• Mill Test Certificate EN 10204 Type 3.1 mandatory for all heats.\n• India-UAE CEPA Certificate of Origin to qualify for 0% customs duty.\n• Delivery terms: CIF Jebel Ali Port, Dubai with staggered monthly shipments.',
                 'submission_portal': 'https://www.dewa.gov.ae/supplier-portal',
                 'contact_email': 'solar-epc-tenders@dewa-partners.ae',
-                'status': 'Active'
+                'status': 'Active',
+                'documents': [
+                    {
+                        'title': 'DEWA Solar Park Phase VI Structural Framing BOQ.pdf',
+                        'external_url': 'https://www.dewa.gov.ae/docs/dewa-solar-boq.pdf',
+                        'file_size_display': '3.5 MB',
+                    },
+                    {
+                        'title': 'Galvanization Quality Compliance & Inspection Protocol.pdf',
+                        'external_url': 'https://www.dewa.gov.ae/docs/galvanization-protocol.pdf',
+                        'file_size_display': '890 KB',
+                    }
+                ]
             },
             {
                 'title': 'Annual Supply Contract: Premium Extra Bold Spices & Dehydrated Agro Commodities',
@@ -192,7 +282,7 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'sector': 'Agri & Food Processing',
                 'buyer_entity': 'Al Meera Consumer Goods Company QPSC',
                 'value_usd': 1950000.0,
-                'deadline': '2026-11-25',
+                'deadline': '2026-12-10',
                 'source_url': 'https://www.almeera.com.qa/vendor-opportunities',
                 'pdf_url': 'https://www.almeera.com.qa/docs/AlMeera-Spices-Tender-RFP.pdf',
                 'pdf_name': 'AlMeera-Spices-Procurement-RFP.pdf',
@@ -200,7 +290,19 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'requirements': '• Qatar Ministry of Public Health (MOPH) compliance and valid Halal Certification.\n• Heavy metals, aflatoxin, and pesticide residue certificates from NABL accredited lab.\n• Vacuum-sealed 5kg / 25kg export bags inside corrugated outer cartons.\n• Delivery terms: CIF Hamad Port, Doha, Qatar.',
                 'submission_portal': 'https://www.almeera.com.qa/vendor-portal',
                 'contact_email': 'agro-import@almeera.com.qa',
-                'status': 'Active'
+                'status': 'Active',
+                'documents': [
+                    {
+                        'title': 'Al Meera Annual Spices Procurement Specifications & Volume Matrix.pdf',
+                        'external_url': 'https://www.almeera.com.qa/docs/spices-matrix-2026.pdf',
+                        'file_size_display': '1.6 MB',
+                    },
+                    {
+                        'title': 'MOPH Food Import Standards & Labelling Guidelines.pdf',
+                        'external_url': 'https://www.moph.gov.qa/docs/food-import-guidelines.pdf',
+                        'file_size_display': '750 KB',
+                    }
+                ]
             },
             {
                 'title': 'Procurement of Heavy-Duty Commercial Vehicle Brake Drums, Discs & Hub Bearings',
@@ -216,7 +318,19 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'requirements': '• Material grade HT250 / GG25 with Brinell Hardness 187-241 HB.\n• ECE R90 homolgation certificates and ISO/TS 16949 quality assurance.\n• Mandatory 19-digit ACID registration number via CargoX / Nafeza before vessel loading.\n• Delivery terms: CFR Alexandria Port / Sokhna Port, Egypt.',
                 'submission_portal': 'https://www.aoi.org.eg/tenders-portal',
                 'contact_email': 'transport-procurement@aoi-egypt.com',
-                'status': 'Active'
+                'status': 'Active',
+                'documents': [
+                    {
+                        'title': 'AOI Transport Commercial Vehicle Brake Drum Specifications.pdf',
+                        'external_url': 'https://www.aoi.org.eg/docs/aoi-brake-specs.pdf',
+                        'file_size_display': '2.1 MB',
+                    },
+                    {
+                        'title': 'Egypt Nafeza CargoX Shipping & Clearance Protocol.pdf',
+                        'external_url': 'https://www.aoi.org.eg/docs/cargox-shipping-protocol.pdf',
+                        'file_size_display': '620 KB',
+                    }
+                ]
             },
             {
                 'title': 'Supply of High-Volume Combed Cotton Hosiery Knitting Yarn & Denim Fabrics',
@@ -232,34 +346,36 @@ In 2024–2026, DGFT revamped the e-BRC system to reduce dependency on bank manu
                 'requirements': '• Uster quality percentile <=10% with CSP >2850 on cotton yarns.\n• KEBS Certificate of Conformity (CoC) issued under Kenya PVoC Route B.\n• OEKO-TEX Standard 100 certification for dyes and chemicals.\n• Delivery terms: CIF Mombasa Port, Kenya.',
                 'submission_portal': 'https://epzakenya.com/procurement-portal',
                 'contact_email': 'textiles-tenders@epz-kenya.com',
-                'status': 'Active'
-            },
-            {
-                'title': 'Supply of API 5L Grade B Seamless Line Pipes & Butt-Weld Fittings for Gas Network',
-                'country': 'Oman',
-                'sector': 'Infrastructure & Construction',
-                'buyer_entity': 'Oman Gas Company / OQ Energy Procurement',
-                'value_usd': 5100000.0,
-                'deadline': '2026-12-28',
-                'source_url': 'https://oq.com/en/procurement/tenders/line-pipes',
-                'pdf_url': 'https://oq.com/docs/OQ-LinePipes-Fittings-Tender-2026.pdf',
-                'pdf_name': 'OQ-Seamless-LinePipes-Specs.pdf',
-                'description': 'Supply of 1,800 Metric Tons of carbon steel seamless line pipes (4" to 16" OD, Schedule 40 & 80, 3LPE coated) along with matching ASTM A234 WPB elbows, tees, and reducers for regional gas distribution network expansion in Sohar and Duqm industrial zones.',
-                'requirements': '• API Spec 5L PSL2 certification and NACE MR0175 sour service compliance.\n• 100% Non-Destructive Testing (NDT) with hydrostatic test certificates.\n• Complete 3LPE (Three-Layer Polyethylene) external anti-corrosion coating.\n• Delivery terms: CIF Port of Sohar, Sultanate of Oman.',
-                'submission_portal': 'https://etendering.tenderboard.gov.om',
-                'contact_email': 'tenders-energy@oq-procurement.om',
-                'status': 'Active'
+                'status': 'Active',
+                'documents': [
+                    {
+                        'title': 'EPZ Garment Consortium Textile Supply BOQ & Delivery Schedule.pdf',
+                        'external_url': 'https://epzakenya.com/docs/epz-textile-boq.pdf',
+                        'file_size_display': '1.8 MB',
+                    },
+                    {
+                        'title': 'KEBS PVoC Textile Quality Inspection Form.pdf',
+                        'external_url': 'https://epzakenya.com/docs/kebs-inspection-form.pdf',
+                        'file_size_display': '540 KB',
+                    }
+                ]
             }
         ]
 
-        # Insert Knowledge Articles
-        KnowledgeArticle.objects.all().delete()
+        # Insert Knowledge Articles and Documents
         for art in articles_data:
-            KnowledgeArticle.objects.create(**art)
-        self.stdout.write(self.style.SUCCESS(f"Successfully seeded {len(articles_data)} Knowledge Articles."))
+            docs = art.pop('documents', [])
+            article_obj = KnowledgeArticle.objects.create(**art)
+            for d in docs:
+                KnowledgeDocument.objects.create(article=article_obj, **d)
 
-        # Insert Trade Opportunities
-        ArabOpportunity.objects.all().delete()
+        self.stdout.write(self.style.SUCCESS(f"Successfully seeded {len(articles_data)} Knowledge Articles and their documents."))
+
+        # Insert Trade Opportunities and Documents
         for opp in opportunities_data:
-            ArabOpportunity.objects.create(**opp)
-        self.stdout.write(self.style.SUCCESS(f"Successfully seeded {len(opportunities_data)} Trade Opportunities."))
+            docs = opp.pop('documents', [])
+            opp_obj = ArabOpportunity.objects.create(**opp)
+            for d in docs:
+                OpportunityDocument.objects.create(opportunity=opp_obj, **d)
+
+        self.stdout.write(self.style.SUCCESS(f"Successfully seeded {len(opportunities_data)} Trade Opportunities and their documents."))

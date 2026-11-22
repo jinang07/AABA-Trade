@@ -425,7 +425,7 @@ function OpportunityDetail() {
       </div>
 
       {/* Subscription modal */}
-      <SubscriptionModal open={subModalOpen} onOpenChange={setSubModalOpen} defaultPlan="monthly" />
+      <SubscriptionModal open={subModalOpen} onOpenChange={setSubModalOpen} defaultPlan="annual" />
     </div>
   );
 }

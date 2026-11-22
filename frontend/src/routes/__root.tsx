@@ -33,7 +33,7 @@ import { djangoApi } from "@/lib/api";
 
 import { initNativeFeatures } from "@/lib/capacitor";
 
-import { initPushNotifications, syncDeviceFcmToken, requestPushPermissionAndRegister, getPushPermissionStatus } from "@/lib/push-notifications";
+import { initPushNotifications, syncDeviceFcmToken } from "@/lib/push-notifications";
 import { Capacitor } from "@capacitor/core";
 
 
@@ -291,14 +291,6 @@ function RootComponent() {
     initNativeFeatures();
     syncDeviceFcmToken();
 
-    if (Capacitor.isNativePlatform()) {
-      getPushPermissionStatus().then((perm) => {
-        if (perm === "prompt") {
-          requestPushPermissionAndRegister().catch(() => {});
-        }
-      });
-    }
-
     initPushNotifications((targetLink) => {
 
       if (targetLink && targetLink.startsWith("/")) {
@@ -328,9 +320,6 @@ function RootComponent() {
       if (event !== "SIGNED_IN" && event !== "SIGNED_OUT" && event !== "USER_UPDATED") return;
 
       if (event === "SIGNED_IN") {
-        if (Capacitor.isNativePlatform()) {
-          requestPushPermissionAndRegister().catch(() => {});
-        }
         syncDeviceFcmToken();
 
         const storedToken = typeof window !== "undefined" ? localStorage.getItem("aaba_fcm_token") : null;

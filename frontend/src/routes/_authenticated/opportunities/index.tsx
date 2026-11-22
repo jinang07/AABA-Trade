@@ -576,7 +576,7 @@ function OpportunitiesIndex() {
                 onClick={() => setSubModalOpen(true)}
               >
                 <Sparkles className="size-4 mr-2" />
-                Upgrade to Pro — ₹4,999/mo
+                Upgrade to Pro — ₹9,999/yr
               </Button>
             </div>
           </div>
@@ -584,7 +584,7 @@ function OpportunitiesIndex() {
       )}
 
       {/* Subscription modal */}
-      <SubscriptionModal open={subModalOpen} onOpenChange={setSubModalOpen} defaultPlan="monthly" />
+      <SubscriptionModal open={subModalOpen} onOpenChange={setSubModalOpen} defaultPlan="annual" />
     </div>
   );
 }

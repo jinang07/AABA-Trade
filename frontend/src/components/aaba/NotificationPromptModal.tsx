@@ -35,24 +35,32 @@ export function NotificationPromptModal() {
       return;
     }
 
-    // 3. Check if user already dismissed recently
-    try {
-      const dismissedUntil = localStorage.getItem(DISMISS_KEY);
-      if (dismissedUntil && Number(dismissedUntil) > Date.now()) {
-        return;
+    // Check if user just logged in or registered in this session
+    const justLoggedIn = typeof window !== "undefined" && sessionStorage.getItem("aaba_just_logged_in") === "true";
+
+    // 3. Check if user already dismissed recently (unless they just freshly logged in or registered)
+    if (!justLoggedIn) {
+      try {
+        const dismissedUntil = localStorage.getItem(DISMISS_KEY);
+        if (dismissedUntil && Number(dismissedUntil) > Date.now()) {
+          return;
+        }
+      } catch {
+        // Ignore localStorage errors
       }
-    } catch {
-      // Ignore localStorage errors
     }
 
     // 4. Check if permission is already granted or denied
     let timer: any;
     getPushPermissionStatus().then((status) => {
       if (status === "prompt") {
-        // Delay slightly after login so the user lands comfortably on their screen
+        if (justLoggedIn) {
+          sessionStorage.removeItem("aaba_just_logged_in");
+        }
+        // Delay slightly after login/registration so the user lands comfortably on their screen
         timer = setTimeout(() => {
           setOpen(true);
-        }, 1500);
+        }, 800);
       }
     });
 
