@@ -296,8 +296,8 @@
 }
 
 html {
-  scroll-behavior: smooth;
   -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
 }
 
 body {
@@ -306,21 +306,23 @@ body {
   text-rendering: optimizeLegibility;
 }
 
-/* Smooth Page Transitions & Route Transitions */
+/* Hardware-accelerated Smooth Tab & Route Transitions */
 @keyframes pageFadeSlide {
   0% {
     opacity: 0;
-    transform: translateY(6px) scale(0.998);
+    transform: translateY(4px);
   }
   100% {
     opacity: 1;
-    transform: translateY(0) scale(1);
+    transform: translateY(0);
   }
 }
 
 .page-enter-smooth {
-  animation: pageFadeSlide 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: pageFadeSlide 0.18s cubic-bezier(0.16, 1, 0.3, 1) both;
   will-change: opacity, transform;
+  transform: translateZ(0);
+  backface-visibility: hidden;
 }
 
 /* Tactile press on interactive cards */

@@ -173,9 +173,11 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
     }
   }, [profile?.id, profile?.role, supplierCatalog.length]);
 
-  // Smooth scroll to top on page navigation
+  // Clean scroll to top on major tab navigation
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0, behavior: "instant" });
+    if (typeof window !== "undefined" && window.scrollY > 0) {
+      window.scrollTo(0, 0);
+    }
   }, [pathname]);
 
   async function signOut() {
@@ -276,10 +278,10 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.to}
                 to={item.to}
-                preload="intent"
+                preload="render"
                 onClick={() => triggerHaptic("light")}
                 className={cn(
-                  "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-all duration-200 shrink-0 relative active:scale-95",
+                  "flex items-center gap-1.5 rounded-lg px-3 py-2 text-sm font-medium whitespace-nowrap transition-all duration-150 shrink-0 relative active:scale-95 select-none touch-manipulation",
                   active
                     ? "bg-white/15 text-navy-foreground shadow-xs font-semibold"
                     : "text-subtle hover:bg-white/10 hover:text-navy-foreground",
@@ -356,7 +358,7 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
         />
       )}
 
-      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background/95 backdrop-blur md:hidden">
+      <nav className="fixed inset-x-0 bottom-0 z-50 border-t border-border/80 bg-background/95 backdrop-blur-md shadow-[0_-4px_24px_rgba(0,0,0,0.05)] md:hidden">
         <div className="flex items-stretch justify-around px-1 pt-1 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           {nav.map((item) => {
             const active = pathname === item.to || pathname.startsWith(item.to + "/");
@@ -369,24 +371,39 @@ export function WorkspaceShell({ children }: { children: ReactNode }) {
               <Link
                 key={item.to}
                 to={item.to}
-                preload="intent"
+                preload="render"
                 onClick={() => triggerHaptic("light")}
                 className={cn(
-                  "relative flex min-w-0 flex-1 flex-col items-center gap-1 rounded-lg px-1 py-1.5 transition-all duration-200 active:scale-90 select-none",
-                  active && "before:absolute before:-top-1 before:h-0.5 before:w-6 before:rounded-full before:bg-primary before:shadow-[0_0_8px_rgba(20,72,145,0.7)]",
-                  active ? "text-primary font-semibold" : "text-muted-foreground hover:text-foreground",
+                  "relative flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-transform duration-150 select-none touch-manipulation active:scale-95",
+                  active
+                    ? "text-primary"
+                    : "text-muted-foreground/80 hover:text-foreground",
                 )}
               >
-                <div className="relative">
-                  <Icon className={cn("size-5 shrink-0 transition-transform duration-200", active && "scale-110 stroke-[2.5]")} />
+                {/* Active indicator bar */}
+                {active && (
+                  <span className="absolute -top-1 h-0.5 w-6 rounded-full bg-primary shadow-[0_0_8px_rgba(20,72,145,0.7)] transition-all duration-200" />
+                )}
+                <div className="relative flex size-6 items-center justify-center">
+                  <Icon
+                    className={cn(
+                      "size-5 shrink-0 transition-transform duration-200",
+                      active ? "scale-105 stroke-[2.4] text-primary" : "text-muted-foreground stroke-[1.8]",
+                    )}
+                  />
                   {isGated && (
-                    <span className="absolute -top-1 -right-2 flex size-3 items-center justify-center rounded-full bg-saffron text-[8px] text-navy-dark font-bold">
+                    <span className="absolute -top-1 -right-2 flex size-3 items-center justify-center rounded-full bg-saffron text-[8px] text-navy-dark font-bold shadow-xs">
                       <Lock className="size-2" />
                     </span>
                   )}
                 </div>
 
-                <span className="w-full truncate text-center text-[10px] leading-tight font-medium">
+                <span
+                  className={cn(
+                    "w-full truncate text-center text-[10px] leading-tight transition-colors duration-150",
+                    active ? "font-bold text-primary" : "font-medium text-muted-foreground",
+                  )}
+                >
                   {item.label}
                 </span>
               </Link>
