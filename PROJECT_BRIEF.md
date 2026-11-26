@@ -3,8 +3,8 @@
 > **Platform:** Afro Arab Business Association (AABA) Trade Gateway  
 > **Status:** Production-Ready & Feature Complete (Web SSR + Cross-Platform Android / iOS Hybrid)  
 > **Local Endpoints:** Frontend: `http://localhost:8080/` | Backend API: `http://localhost:8000/api/`  
-> **Current Version:** Android Release Bundle: `v1.1.9` (Build `12`) | Internal Testing Track Ready  
-> **Last Updated:** November 2026 (Internal Testing .AAB Release v1.1.9 / Build 12, Post-Auth Notification Prompt Timing Optimization, Tenders & Knowledge Pricing Alignment to ₹9,999/yr, High-Quality 5 Trade Opportunities & 5 Knowledge Dossiers Seeding Engine)
+> **Current Version:** Android Release Bundle: `v1.1.10` (Build `12`) | Internal Testing Track Ready  
+> **Last Updated:** November 2026 (Internal Testing .AAB Release v1.1.10 / Build 12, Strict Pro Gating & Preview UX for Tenders & Knowledge Hub, Responsive Heading Wrapping Fix, Post-Deal Trade Desk Guard)
 
 ---
 
@@ -338,7 +338,7 @@ src/routes/
 - **Database Migrations:** All migrations cleanly applied up to `0008_profile_company_registration_number.py` and `0017_alter_notification_notification_type_and_more.py`.
 - **Production Web Build:** Passes `npm run build:spa` and `npm run build` with complete packaging.
 - **Capacitor Mobile Sync:** Passes `npx cap sync android` with clean asset copying and 6 active plugins.
-- **Android App Bundle (.AAB) Release Build:** Passes `gradlew bundleRelease` producing signed bundle `app-release.aab` (4.52 MB), Version `1.1.9`, Build `12`, signed with `aaba-upload-key.jks`, jar signature verified for Google Play Console Internal Testing.
+- **Android App Bundle (.AAB) Release Build:** Passes `gradlew bundleRelease` producing signed bundle `app-release.aab` (4.31 MB), Version `1.1.10`, Build `12`, signed with `aaba-upload-key.jks`, jar signature verified for Google Play Console Internal Testing.
 - **Mobile Responsive:** All modals, quote comparison cards, and action buttons audited for small-viewport integrity.
 
 ---
@@ -431,4 +431,20 @@ src/routes/
 - **GPU Hardware-Accelerated Transitions:** Updated `.page-enter-smooth` to `0.18s cubic-bezier(0.16, 1, 0.3, 1)` with `transform: translateZ(0)` and `backface-visibility: hidden`. Removed GPU-expensive DOM scaling (`scale(0.998)`) to maintain steady 60/120 FPS frame rates across Android and iOS WebViews.
 - **Zero Touch-Delay & Mobile Ergonomics:** Added `touch-action: manipulation` and `-webkit-tap-highlight-color: transparent` across the shell and bottom navigation bar, eliminating the default 300ms mobile touch delay and providing smooth tactile feedback (`active:scale-95`).
 - **Dashboard Skeleton Parity:** Replaced the legacy full-screen splash loader in `workspace.tsx` with a lightweight, layout-matching dashboard skeleton.
+
+---
+
+## 11. Release v1.1.10 (Build 12) Highlights & Architectural Updates
+
+### A. Strict Pro Gating & Preview UX for Tenders & Knowledge Hub
+- **Backend API Protection (`serializers.py`):** Added `_has_pro_or_privileged_access` across `ArabOpportunitySerializer` and `KnowledgeArticleSerializer` to strip `pdf_url`, `pdf_file`, `documents[].file_url`, `contact_email`, `source_url`, and `submission_portal` for unsubscribed suppliers, while masking `buyer_entity`, `description`, and `requirements` on locked entries.
+- **Knowledge-Style Tender Preview Flow (`/opportunities` & `/opportunities/:id`):**
+  - Free suppliers can click into locked tenders to preview key metadata (title, sector, country, budget, deadline, short teaser, and attached document titles/sizes) while the full scope of supply, technical specifications, buyer identity, PDF downloads, and official bidding links remain gated behind `SubscriptionModal`.
+  - Replaced direct `View PDF ↗` links on locked cards in both Tenders and Knowledge Hub with `PDF (Pro)` lock buttons.
+- **Responsive Section Heading Wrapping:** Removed `truncate` and added `min-w-0` with `leading-snug break-words` on section headings in `opportunities/$opportunityId.tsx` and `knowledge/$articleId.tsx` so long titles wrap cleanly on mobile viewports without clipping.
+
+### B. Post-Deal Trade Desk Guard on Buyer Quote Views
+- **Finalized Deal Cleanup (`my-needs/$rfqId.tsx` & `CompareQuotesModal.tsx`):**
+  - Hid the **Trade Desk & Negotiation** button and active negotiation status banners once a quote is awarded (`isWinner`) or the requirement is fulfilled (`isFulfilled` / `isRfqFulfilled`).
+  - Non-winning quotes in `CompareQuotesModal` now display a disabled **`Deal Closed (Other Supplier)`** state once the deal is awarded.
 

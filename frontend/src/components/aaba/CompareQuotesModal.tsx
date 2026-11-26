@@ -142,6 +142,10 @@ export function CompareQuotesModal({
               const isLowestPrice = minPrice !== null && Number(q.unit_price) === minPrice;
               const isFastest = minLeadTime !== null && Number(q.production_days) === minLeadTime;
               const isAccepted = q.status === "accepted";
+              const isRfqFulfilled =
+                rfq.status === "fulfilled" ||
+                rfq.status === "fulfillment" ||
+                quotes.some((item) => item.status === "accepted");
               const isNegotiating = Boolean(q.active_negotiation?.is_negotiating);
               const isAgreed = Boolean(q.active_negotiation?.is_agreed);
 
@@ -265,6 +269,15 @@ export function CompareQuotesModal({
                         <CheckCircle2 className="size-3.5" />
                         Awarded Contract
                       </Button>
+                    ) : isRfqFulfilled ? (
+                      <Button
+                        size="sm"
+                        disabled
+                        variant="outline"
+                        className="w-full text-xs font-medium opacity-70 cursor-default"
+                      >
+                        Deal Closed (Other Supplier)
+                      </Button>
                     ) : isNegotiating ? (
                       <div className="w-full text-center text-xs font-semibold py-1.5 px-2 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-800 dark:text-amber-300 flex items-center justify-center gap-1.5">
                         <Clock className="size-3.5 text-amber-600 dark:text-amber-400 animate-pulse" />
@@ -298,19 +311,21 @@ export function CompareQuotesModal({
                       </Button>
                     )}
 
-                    <Button
-                      type="button"
-                      size="sm"
-                      variant="outline"
-                      className="w-full text-xs h-8 font-semibold border-primary/50 text-primary hover:bg-primary/10 gap-1.5 cursor-pointer"
-                      onClick={() => {
-                        setSelectedQuoteForDesk(q);
-                        setDeskOpen(true);
-                      }}
-                    >
-                      <Bot className="size-3.5 text-primary" />
-                      <span>Trade Desk & Negotiation</span>
-                    </Button>
+                    {!isAccepted && !isRfqFulfilled && (
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        className="w-full text-xs h-8 font-semibold border-primary/50 text-primary hover:bg-primary/10 gap-1.5 cursor-pointer"
+                        onClick={() => {
+                          setSelectedQuoteForDesk(q);
+                          setDeskOpen(true);
+                        }}
+                      >
+                        <Bot className="size-3.5 text-primary" />
+                        <span>Trade Desk & Negotiation</span>
+                      </Button>
+                    )}
 
                     {supplier?.id && (
                       <Button asChild variant="outline" size="sm" className="w-full text-xs h-8">

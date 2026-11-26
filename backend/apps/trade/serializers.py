@@ -237,6 +237,19 @@ class KnowledgeDocumentSerializer(serializers.ModelSerializer):
             return os.path.basename(obj.file.name)
         return obj.title
 
+def _has_pro_or_privileged_access(request):
+    if not request or not hasattr(request, 'user') or not request.user.is_authenticated:
+        return False
+    if request.user.is_staff or request.user.is_superuser:
+        return True
+    profile = getattr(request.user, 'profile', None)
+    if not profile:
+        return False
+    if profile.role != 'supplier':
+        return True
+    return bool(profile.is_subscribed)
+
+
 class KnowledgeArticleSerializer(serializers.ModelSerializer):
     documents = serializers.SerializerMethodField()
     pdf_url = serializers.SerializerMethodField()
@@ -249,20 +262,30 @@ class KnowledgeArticleSerializer(serializers.ModelSerializer):
             'documents'
         ]
 
+    def _is_unlocked_for_user(self, obj):
+        if _has_pro_or_privileged_access(self.context.get('request')):
+            return True
+        if not hasattr(self, '_first_article_id'):
+            first = KnowledgeArticle.objects.order_by('-created_at').values_list('id', flat=True).first()
+            self._first_article_id = str(first) if first else None
+        return str(obj.id) == self._first_article_id
+
     def get_pdf_url(self, obj):
+        if not self._is_unlocked_for_user(obj):
+            return ''
         if obj.pdf_file:
             return obj.pdf_file.url
         return obj.pdf_url or ''
 
     def get_documents(self, obj):
-        request = self.context.get('request')
+        is_unlocked = self._is_unlocked_for_user(obj)
         docs_qs = obj.documents.all()
         results = []
         for doc in docs_qs:
-            file_url = doc.external_url or ''
+            file_url = (doc.external_url or '') if is_unlocked else ''
             file_name = doc.title
             if doc.file:
-                file_url = doc.file.url
+                file_url = doc.file.url if is_unlocked else ''
                 file_name = os.path.basename(doc.file.name)
             results.append({
                 'id': str(doc.id),
@@ -273,17 +296,26 @@ class KnowledgeArticleSerializer(serializers.ModelSerializer):
                 'is_external': not bool(doc.file),
             })
         if not results:
-            primary_url = self.get_pdf_url(obj)
-            if primary_url:
+            raw_url = obj.pdf_file.url if obj.pdf_file else (obj.pdf_url or '')
+            if raw_url:
                 results.append({
                     'id': f'main-{obj.id}',
                     'title': obj.pdf_name or f'{obj.title[:35]} - Compliance Handbook',
-                    'file_url': primary_url,
+                    'file_url': raw_url if is_unlocked else '',
                     'file_name': obj.pdf_name or 'Compliance-Handbook.pdf',
                     'file_size': '',
                     'is_external': not bool(obj.pdf_file),
                 })
         return results
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self._is_unlocked_for_user(instance):
+            data['pdf_file'] = None
+            data['body'] = ''
+            if data.get('source_url'):
+                data['source_url'] = '[Locked — Pro Members Only]'
+        return data
 
 class OpportunityDocumentSerializer(serializers.ModelSerializer):
     file_url = serializers.SerializerMethodField()
@@ -319,20 +351,31 @@ class ArabOpportunitySerializer(serializers.ModelSerializer):
             'documents'
         ]
 
+    def _is_pro(self):
+        return _has_pro_or_privileged_access(self.context.get('request'))
+
+    def _is_sample_preview(self, obj):
+        if not hasattr(self, '_first_opp_id'):
+            first = ArabOpportunity.objects.order_by('deadline').values_list('id', flat=True).first()
+            self._first_opp_id = str(first) if first else None
+        return str(obj.id) == self._first_opp_id
+
     def get_pdf_url(self, obj):
+        if not self._is_pro():
+            return ''
         if obj.pdf_file:
             return obj.pdf_file.url
         return obj.pdf_url or ''
 
     def get_documents(self, obj):
-        request = self.context.get('request')
+        is_pro = self._is_pro()
         docs_qs = obj.documents.all()
         results = []
         for doc in docs_qs:
-            file_url = doc.external_url or ''
+            file_url = (doc.external_url or '') if is_pro else ''
             file_name = doc.title
             if doc.file:
-                file_url = doc.file.url
+                file_url = doc.file.url if is_pro else ''
                 file_name = os.path.basename(doc.file.name)
             results.append({
                 'id': str(doc.id),
@@ -343,17 +386,34 @@ class ArabOpportunitySerializer(serializers.ModelSerializer):
                 'is_external': not bool(doc.file),
             })
         if not results:
-            primary_url = self.get_pdf_url(obj)
-            if primary_url:
+            raw_url = obj.pdf_file.url if obj.pdf_file else (obj.pdf_url or '')
+            if raw_url:
                 results.append({
                     'id': f'main-{obj.id}',
                     'title': obj.pdf_name or f'{obj.title[:35]} - Tender Dossier',
-                    'file_url': primary_url,
+                    'file_url': raw_url if is_pro else '',
                     'file_name': obj.pdf_name or 'Tender-Dossier.pdf',
                     'file_size': '',
                     'is_external': not bool(obj.pdf_file),
                 })
         return results
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        if not self._is_pro():
+            data['pdf_file'] = None
+            data['contact_email'] = ''
+            data['buyer_entity'] = '[Locked — Pro Members Only]'
+            if data.get('source_url'):
+                data['source_url'] = '[Locked — Pro Members Only]'
+            if data.get('submission_portal'):
+                data['submission_portal'] = '[Locked — Pro Members Only]'
+            if not self._is_sample_preview(instance):
+                desc = instance.description or ''
+                data['description'] = (desc[:80] + '… [Scope & documents reserved for Pro members]') if desc else ''
+                if instance.requirements:
+                    data['requirements'] = '[Technical specifications & compliance standards reserved for Pro members]'
+        return data
 
 class SupplierCatalogSerializer(serializers.ModelSerializer):
     supplier = ProfileSerializer(read_only=True)

@@ -443,7 +443,7 @@ function CompareQuotes() {
                   )}
 
                   {/* Active Negotiation Status Banner */}
-                  {q.active_negotiation && (
+                  {q.active_negotiation && !isWinner && !isFulfilled && (
                     <div className="mt-3 rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 space-y-1">
                       <div className="flex flex-wrap items-center justify-between gap-1.5 text-xs font-bold text-amber-800 dark:text-amber-300">
                         <span className="flex items-center gap-1.5">
@@ -638,21 +638,23 @@ function CompareQuotes() {
                       Accept quote
                     </Button>
                   )}
-                  <Button
-                    variant="outline"
-                    className={cn(
-                      "shrink-0 font-medium cursor-pointer transition-all",
-                      isNegotiating
-                        ? "border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20 font-bold"
-                        : "border-primary/40 text-primary hover:bg-primary/10"
-                    )}
-                    onClick={() => {
-                      setSelectedQuoteForDesk(q);
-                      setTradeDeskOpen(true);
-                    }}
-                  >
-                    <Bot className="size-4 mr-1.5 text-primary" /> Trade Desk & Negotiation
-                  </Button>
+                  {!isWinner && !isFulfilled && (
+                    <Button
+                      variant="outline"
+                      className={cn(
+                        "shrink-0 font-medium cursor-pointer transition-all",
+                        isNegotiating
+                          ? "border-amber-500/50 bg-amber-500/10 text-amber-900 dark:text-amber-200 hover:bg-amber-500/20 font-bold"
+                          : "border-primary/40 text-primary hover:bg-primary/10"
+                      )}
+                      onClick={() => {
+                        setSelectedQuoteForDesk(q);
+                        setTradeDeskOpen(true);
+                      }}
+                    >
+                      <Bot className="size-4 mr-1.5 text-primary" /> Trade Desk & Negotiation
+                    </Button>
+                  )}
                   <Button asChild variant="secondary" className="shrink-0">
                     <Link to="/suppliers/$supplierId" params={{ supplierId: q.supplier_id }}>
                       View exporter profile

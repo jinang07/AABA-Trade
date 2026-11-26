@@ -388,7 +388,7 @@ function KnowledgeIndex() {
                     {a.category}
                     {a.region ? ` · ${a.region}` : ""}
                   </span>
-                  {a.pdf_name && resolveMediaUrl(a.pdf_url) && (
+                  {a.pdf_name && resolveMediaUrl(a.pdf_url) && !isLocked && (
                     <a
                       href={resolveMediaUrl(a.pdf_url)}
                       target="_blank"
@@ -399,6 +399,19 @@ function KnowledgeIndex() {
                     >
                       <FileText className="size-3" /> View PDF ↗
                     </a>
+                  )}
+                  {a.pdf_name && isLocked && (
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSubModalOpen(true);
+                      }}
+                      title="Compliance Handbook reserved for Pro members"
+                      className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 shrink-0 transition-colors cursor-pointer"
+                    >
+                      <Lock className="size-2.5 text-saffron" /> PDF (Pro)
+                    </button>
                   )}
                 </div>
 

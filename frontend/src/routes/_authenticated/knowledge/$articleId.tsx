@@ -203,9 +203,9 @@ function KnowledgeDetail() {
       {/* Official PDF Handbooks & External Authority Circulars */}
       <div className="surface p-6 sm:p-7 space-y-4 min-w-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between border-b border-border/60 pb-3 gap-2">
-          <h2 className="font-display text-lg font-semibold flex items-center gap-2">
-            <Download className="size-5 text-primary shrink-0" />
-            <span className="truncate">Downloadable Documents & Official Reference Links</span>
+          <h2 className="font-display text-lg font-semibold flex items-start sm:items-center gap-2 min-w-0">
+            <Download className="size-5 text-primary shrink-0 mt-0.5 sm:mt-0" />
+            <span className="leading-snug break-words">Downloadable Documents & Official Reference Links</span>
           </h2>
           <span className="text-xs text-muted-foreground shrink-0">
             {article.documents && article.documents.length > 0
@@ -260,7 +260,7 @@ function KnowledgeDetail() {
               </div>
 
               <div className="pt-2">
-                {doc.file_url ? (
+                {!isLocked && doc.file_url ? (
                   <div className="flex items-center gap-2">
                     <a
                       href={resolveMediaUrl(doc.file_url)}
@@ -284,6 +284,15 @@ function KnowledgeDetail() {
                       <span>Download</span>
                     </a>
                   </div>
+                ) : isLocked ? (
+                  <Button
+                    size="sm"
+                    onClick={() => setSubModalOpen(true)}
+                    className="w-full bg-saffron text-navy-dark hover:bg-saffron/90 font-bold text-xs cursor-pointer shadow-xs"
+                  >
+                    <Lock className="size-3.5 mr-1.5" />
+                    Unlock Handbook PDF (Pro)
+                  </Button>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground py-1">
                     <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
@@ -303,8 +312,8 @@ function KnowledgeDetail() {
                 </div>
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Government Portal</p>
-                  <p className="text-sm font-bold text-foreground break-all line-clamp-2 mt-0.5" title={article.source_url || 'Official Authority'}>
-                    {article.source_url || 'Official Authority'}
+                  <p className="text-sm font-bold text-foreground break-all line-clamp-2 mt-0.5" title={!isLocked ? (article.source_url || 'Official Authority') : '[Locked — Pro Members Only]'}>
+                    {!isLocked ? (article.source_url || 'Official Authority') : '[Locked — Pro Members Only]'}
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-1 break-words">
                     Official regulatory website and digital portal
@@ -313,15 +322,26 @@ function KnowledgeDetail() {
               </div>
 
               <div className="pt-2">
-                <a
-                  href={article.source_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold py-2 px-3 transition-colors shadow-xs text-center break-words"
-                >
-                  <span>Open Official Authority Circular</span>
-                  <ExternalLink className="size-3.5 shrink-0" />
-                </a>
+                {!isLocked ? (
+                  <a
+                    href={article.source_url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold py-2 px-3 transition-colors shadow-xs text-center break-words"
+                  >
+                    <span>Open Official Authority Circular</span>
+                    <ExternalLink className="size-3.5 shrink-0" />
+                  </a>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => setSubModalOpen(true)}
+                    className="w-full bg-saffron text-navy-dark hover:bg-saffron/90 font-bold text-xs cursor-pointer shadow-xs"
+                  >
+                    <Crown className="size-3.5 mr-1.5 fill-current" />
+                    Unlock Authority Portal Link (Pro)
+                  </Button>
+                )}
               </div>
             </div>
           )}

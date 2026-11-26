@@ -83,6 +83,20 @@ function OpportunityDetail() {
     },
   });
 
+  const { data: firstOpp } = useQuery({
+    queryKey: ["first-opportunity-preview"],
+    queryFn: async () => {
+      const { data, error } = await djangoApi
+        .from("arab_opportunities")
+        .select("id")
+        .order("deadline")
+        .limit(1)
+        .maybeSingle();
+      if (error) return null;
+      return data;
+    },
+  });
+
   if (isLoading) {
     return (
       <div className="max-w-4xl space-y-6 animate-pulse">
@@ -110,7 +124,10 @@ function OpportunityDetail() {
   }
 
   // Free preview check
-  const isLocked = isSupplier && !isSubscribed;
+  const isGated = isSupplier && !isSubscribed;
+  const isSampleUnlocked = Boolean(isGated && firstOpp && firstOpp.id === opp.id);
+  const isFullyLocked = Boolean(isGated && !isSampleUnlocked);
+  const isLocked = isGated;
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -137,10 +154,20 @@ function OpportunityDetail() {
             </span>
           </div>
 
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
-            <span className="size-2 rounded-full bg-emerald-500 animate-ping" />
-            {opp.status || "Active Tender"}
-          </span>
+          {isFullyLocked ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-saffron/15 border border-saffron/30 px-3 py-1 text-xs font-bold text-saffron shrink-0">
+              <Lock className="size-3" /> Pro Exclusive
+            </span>
+          ) : isSampleUnlocked ? (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+              <Eye className="size-3" /> Free Preview
+            </span>
+          ) : (
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 px-3 py-1 text-xs font-bold text-emerald-600 dark:text-emerald-400 shrink-0">
+              <span className="size-2 rounded-full bg-emerald-500 animate-ping" />
+              {opp.status || "Active Tender"}
+            </span>
+          )}
         </div>
 
         <div className="min-w-0">
@@ -195,9 +222,9 @@ function OpportunityDetail() {
       {/* Buyer / Sponsoring Authority Card */}
       <div className="surface p-6 sm:p-7 relative overflow-hidden min-w-0">
         <div className="flex items-center justify-between border-b border-border/60 pb-3 gap-2">
-          <h2 className="font-display text-lg font-semibold flex items-center gap-2 min-w-0">
-            <Building2 className="size-5 text-primary shrink-0" />
-            <span className="truncate">Buyer & Procuring Authority</span>
+          <h2 className="font-display text-lg font-semibold flex items-start sm:items-center gap-2 min-w-0">
+            <Building2 className="size-5 text-primary shrink-0 mt-0.5 sm:mt-0" />
+            <span className="leading-snug break-words">Buyer & Procuring Authority</span>
           </h2>
           {isLocked && (
             <span className="inline-flex items-center gap-1 rounded-full bg-saffron/15 border border-saffron/30 px-2.5 py-0.5 text-xs font-bold text-saffron shrink-0">
@@ -261,34 +288,96 @@ function OpportunityDetail() {
 
       {/* Scope of Supply & Project Overview */}
       <div className="surface p-6 sm:p-7 space-y-4 min-w-0">
-        <h2 className="font-display text-lg font-semibold flex items-center gap-2">
-          <FileText className="size-5 text-saffron shrink-0" />
-          <span>Project Overview & Scope of Supply</span>
-        </h2>
-        <div className="rounded-xl border border-border/60 bg-muted/20 p-4 sm:p-5 text-sm sm:text-base leading-relaxed text-foreground whitespace-pre-line break-words">
-          {opp.description || "No project overview available."}
+        <div className="flex items-center justify-between border-b border-border/60 pb-3 gap-2">
+          <h2 className="font-display text-lg font-semibold flex items-start sm:items-center gap-2 min-w-0">
+            <FileText className="size-5 text-saffron shrink-0 mt-0.5 sm:mt-0" />
+            <span className="leading-snug break-words">Project Overview & Scope of Supply</span>
+          </h2>
+          {isFullyLocked && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-saffron/15 border border-saffron/30 px-2.5 py-0.5 text-xs font-bold text-saffron shrink-0">
+              <Lock className="size-3" /> Pro Exclusive
+            </span>
+          )}
         </div>
+        {!isFullyLocked ? (
+          <div className="rounded-xl border border-border/60 bg-muted/20 p-4 sm:p-5 text-sm sm:text-base leading-relaxed text-foreground whitespace-pre-line break-words">
+            {opp.description || "No project overview available."}
+          </div>
+        ) : (
+          <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 p-6 text-center space-y-4 min-w-0">
+            <div className="flex size-12 items-center justify-center rounded-full bg-saffron/20 text-saffron mx-auto">
+              <Lock className="size-6" />
+            </div>
+            <div className="space-y-1.5 max-w-md mx-auto">
+              <h3 className="font-display text-lg font-bold text-foreground break-words">
+                Scope of Supply Reserved for Pro Members
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed break-words">
+                {(opp.description || "").slice(0, 80)}… [Full scope & documents reserved for Pro members]
+              </p>
+              <p className="text-xs text-muted-foreground leading-relaxed pt-1 break-words">
+                Upgrade to AABA Pro to access the complete procurement volume, itemized BOQ, target unit pricing, and packaging schedules.
+              </p>
+            </div>
+            <Button
+              size="lg"
+              onClick={() => setSubModalOpen(true)}
+              className="bg-saffron text-navy-dark hover:bg-saffron/90 font-bold text-xs h-10 px-6 cursor-pointer shadow-xs"
+            >
+              <Crown className="size-4 mr-2 fill-current" />
+              Unlock Full Scope & BOQ
+            </Button>
+          </div>
+        )}
       </div>
 
       {/* Technical Specifications & Eligibility Requirements */}
       {opp.requirements && (
         <div className="surface p-6 sm:p-7 space-y-4 min-w-0">
-          <h2 className="font-display text-lg font-semibold flex items-center gap-2">
-            <ShieldCheck className="size-5 text-teal shrink-0" />
-            <span>Technical Specifications & Exporter Eligibility</span>
-          </h2>
-          <div className="rounded-xl border border-teal/30 bg-teal/[0.03] p-4 sm:p-5 text-sm leading-relaxed text-foreground whitespace-pre-line break-words">
-            {opp.requirements}
+          <div className="flex items-center justify-between border-b border-border/60 pb-3 gap-2">
+            <h2 className="font-display text-lg font-semibold flex items-start sm:items-center gap-2 min-w-0">
+              <ShieldCheck className="size-5 text-teal shrink-0 mt-0.5 sm:mt-0" />
+              <span className="leading-snug break-words">Technical Specifications & Exporter Eligibility</span>
+            </h2>
+            {isFullyLocked && (
+              <span className="inline-flex items-center gap-1 rounded-full bg-saffron/15 border border-saffron/30 px-2.5 py-0.5 text-xs font-bold text-saffron shrink-0">
+                <Lock className="size-3" /> Pro Exclusive
+              </span>
+            )}
           </div>
+          {!isFullyLocked ? (
+            <div className="rounded-xl border border-teal/30 bg-teal/[0.03] p-4 sm:p-5 text-sm leading-relaxed text-foreground whitespace-pre-line break-words">
+              {opp.requirements}
+            </div>
+          ) : (
+            <div className="rounded-xl bg-teal-500/10 border border-teal-500/30 p-5 text-center space-y-3 min-w-0">
+              <div className="space-y-1 max-w-md mx-auto">
+                <p className="text-sm font-bold text-foreground">
+                  Quality Standards & Lab Certifications Locked
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  Official testing standards, CEPA origin requirements, SASO Saber certifications, and delivery port requirements are reserved for Pro members.
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => setSubModalOpen(true)}
+                className="bg-teal text-white hover:bg-teal/90 font-bold text-xs cursor-pointer shadow-xs"
+              >
+                <Crown className="size-3.5 mr-1.5 fill-current" />
+                Unlock Technical Specifications
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
       {/* Official Tender Documents / PDF Dossier & Portals */}
       <div className="surface p-6 sm:p-7 space-y-5 min-w-0 overflow-hidden">
         <div className="flex flex-wrap items-center justify-between border-b border-border/60 pb-3 gap-2">
-          <h2 className="font-display text-lg font-semibold flex items-center gap-2 min-w-0">
-            <Download className="size-5 text-primary shrink-0" />
-            <span className="truncate">Official Tender Dossier & Attached Documents</span>
+          <h2 className="font-display text-lg font-semibold flex items-start sm:items-center gap-2 min-w-0">
+            <Download className="size-5 text-primary shrink-0 mt-0.5 sm:mt-0" />
+            <span className="leading-snug break-words">Official Tender Dossier & Attached Documents</span>
           </h2>
           <span className="text-xs text-muted-foreground shrink-0">
             {opp.documents && opp.documents.length > 0
@@ -343,7 +432,7 @@ function OpportunityDetail() {
               </div>
 
               <div className="pt-2">
-                {doc.file_url ? (
+                {!isGated && doc.file_url ? (
                   <div className="flex items-center gap-2">
                     <a
                       href={resolveMediaUrl(doc.file_url)}
@@ -367,6 +456,15 @@ function OpportunityDetail() {
                       <span>Download</span>
                     </a>
                   </div>
+                ) : isGated ? (
+                  <Button
+                    size="sm"
+                    onClick={() => setSubModalOpen(true)}
+                    className="w-full bg-saffron text-navy-dark hover:bg-saffron/90 font-bold text-xs cursor-pointer shadow-xs"
+                  >
+                    <Lock className="size-3.5 mr-1.5" />
+                    Unlock PDF Document (Pro)
+                  </Button>
                 ) : (
                   <div className="inline-flex items-center gap-1.5 text-xs text-muted-foreground py-1">
                     <CheckCircle2 className="size-3.5 text-emerald-500 shrink-0" />
@@ -386,8 +484,8 @@ function OpportunityDetail() {
                 </div>
                 <div className="min-w-0 flex-1 overflow-hidden">
                   <p className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Government / Buyer Portal</p>
-                  <p className="text-sm font-bold text-foreground break-all line-clamp-2 mt-0.5" title={opp.submission_portal || opp.source_url || 'Direct E-Tendering'}>
-                    {opp.submission_portal || opp.source_url || 'Direct E-Tendering'}
+                  <p className="text-sm font-bold text-foreground break-all line-clamp-2 mt-0.5" title={!isGated ? (opp.submission_portal || opp.source_url || 'Direct E-Tendering') : '[Locked — Pro Members Only]'}>
+                    {!isGated ? (opp.submission_portal || opp.source_url || 'Direct E-Tendering') : '[Locked — Pro Members Only]'}
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-1 break-words">
                     Official portal for bid submissions and RFQ queries
@@ -396,15 +494,26 @@ function OpportunityDetail() {
               </div>
 
               <div className="pt-2">
-                <a
-                  href={opp.source_url || opp.submission_portal || '#'}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold py-2 px-3 transition-colors shadow-xs text-center break-words"
-                >
-                  <span>Open Official Tender Link</span>
-                  <ExternalLink className="size-3.5 shrink-0" />
-                </a>
+                {!isGated ? (
+                  <a
+                    href={opp.source_url || opp.submission_portal || '#'}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary text-primary-foreground hover:bg-primary/90 text-xs font-bold py-2 px-3 transition-colors shadow-xs text-center break-words"
+                  >
+                    <span>Open Official Tender Link</span>
+                    <ExternalLink className="size-3.5 shrink-0" />
+                  </a>
+                ) : (
+                  <Button
+                    size="sm"
+                    onClick={() => setSubModalOpen(true)}
+                    className="w-full bg-saffron text-navy-dark hover:bg-saffron/90 font-bold text-xs cursor-pointer shadow-xs"
+                  >
+                    <Crown className="size-3.5 mr-1.5 fill-current" />
+                    Unlock Official Bidding Link (Pro)
+                  </Button>
+                )}
               </div>
             </div>
           )}

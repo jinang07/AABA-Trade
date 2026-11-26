@@ -423,7 +423,7 @@ function OpportunitiesIndex() {
                     {o.sector} · {o.country}
                   </span>
                   <div className="flex items-center gap-1.5 shrink-0">
-                    {o.pdf_name && resolveMediaUrl(o.pdf_url) && (
+                    {o.pdf_name && resolveMediaUrl(o.pdf_url) && !isGated && (
                       <a
                         href={resolveMediaUrl(o.pdf_url)}
                         target="_blank"
@@ -434,6 +434,19 @@ function OpportunitiesIndex() {
                       >
                         <FileText className="size-3" /> View PDF ↗
                       </a>
+                    )}
+                    {o.pdf_name && isGated && (
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSubModalOpen(true);
+                        }}
+                        title="Tender PDF reserved for Pro members"
+                        className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 px-2 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 shrink-0 transition-colors cursor-pointer"
+                      >
+                        <Lock className="size-2.5 text-saffron" /> PDF (Pro)
+                      </button>
                     )}
                     {isGated ? (
                       isSampleUnlocked ? (
@@ -503,10 +516,29 @@ function OpportunitiesIndex() {
                   </div>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between text-xs font-semibold text-primary pt-1">
-                  <span>View complete brief & documents</span>
-                  <ArrowRight className="size-3.5 group-hover:translate-x-0.5 transition-transform shrink-0" />
-                </div>
+                {!isLocked ? (
+                  <div className="mt-3 flex items-center justify-between text-xs font-semibold text-primary pt-1">
+                    <span>{isGated ? "View free preview brief" : "View complete brief & documents"}</span>
+                    <ArrowRight className="size-3.5 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                  </div>
+                ) : (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs pt-1">
+                    <span className="inline-flex items-center gap-1 font-semibold text-primary">
+                      <span>Preview tender brief</span>
+                      <ArrowRight className="size-3.5 group-hover:translate-x-0.5 transition-transform shrink-0" />
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setSubModalOpen(true);
+                      }}
+                      className="inline-flex items-center gap-1 font-bold text-saffron hover:underline cursor-pointer"
+                    >
+                      <Crown className="size-3 fill-current" /> Unlock Pro
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           );
