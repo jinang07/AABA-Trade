@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { SubscriptionModal } from "@/components/aaba/SubscriptionModal";
 import { launchRazorpayPayment } from "@/lib/razorpay";
+import { isNative } from "@/lib/capacitor";
 import { CompleteProfileModal } from "@/components/aaba/CompleteProfileModal";
 import { TierBadge, StatusPill } from "@/components/aaba/Brand";
 import {
@@ -886,7 +887,13 @@ function SubmitQuote() {
                   }}
                 >
                   <Zap className="mr-1.5 size-3.5 fill-current" />
-                  {isUnlocking ? "Opening Payment Gateway…" : "Unlock This Lead (₹999 + GST)"}
+                  {isUnlocking
+                    ? isNative
+                      ? "Sending Payment Link…"
+                      : "Opening Payment Gateway…"
+                    : isNative
+                      ? "Request Lead Payment Link (₹999 + GST)"
+                      : "Unlock This Lead (₹999 + GST)"}
                 </Button>
               )}
             </div>

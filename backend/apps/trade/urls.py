@@ -5,7 +5,7 @@ from .views import (
     KnowledgeArticleViewSet, ArabOpportunityViewSet, SupplierCatalogViewSet,
     NotificationViewSet, LeadQualificationDeskViewSet, SupplierReviewViewSet,
     AdminMetricsView, AdminRecordDealView,
-    CreatePaymentOrderView, VerifyPaymentView, RazorpayWebhookView,
+    CreatePaymentOrderView, CreatePaymentLinkView, VerifyPaymentView, RazorpayWebhookView,
     download_apk
 )
 
@@ -25,6 +25,7 @@ urlpatterns = [
     path('admin/metrics/', AdminMetricsView.as_view(), name='admin-metrics'),
     path('admin/record-deal/', AdminRecordDealView.as_view(), name='admin-record-deal'),
     path('payments/create-order/', CreatePaymentOrderView.as_view(), name='payment-create-order'),
+    path('payments/create-payment-link/', CreatePaymentLinkView.as_view(), name='payment-create-link'),
     path('payments/verify-payment/', VerifyPaymentView.as_view(), name='payment-verify'),
     path('payments/webhook/', RazorpayWebhookView.as_view(), name='payment-webhook'),
     path('', include(router.urls)),

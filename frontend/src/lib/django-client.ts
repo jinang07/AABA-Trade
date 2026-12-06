@@ -2049,6 +2049,42 @@ export const djangoApi = {
         return { error: err.message || "Network error while verifying payment." };
       }
     },
+
+    async createPaymentLink(payload: { plan: "annual" | "single"; rfq_id?: string }): Promise<{
+      payment_link_id?: string;
+      short_url?: string;
+      amount?: number;
+      currency?: string;
+      plan?: string;
+      rfq_id?: string | null;
+      sent_to_email?: string;
+      sent_to_phone?: string;
+      is_mock?: boolean;
+      message?: string;
+      error?: string;
+    }> {
+      const token = typeof window !== "undefined" ? localStorage.getItem(AUTH_TOKEN_STORAGE_NAME) : null;
+      if (!token) return { error: "Please log in to request a payment link." };
+
+      try {
+        const res = await fetch(`${getDjangoApiBase()}/payments/create-payment-link/`, {
+          method: "POST",
+          headers: {
+            Authorization: `Token ${token}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify(payload),
+        });
+
+        const data = await res.json();
+        if (!res.ok) {
+          return { error: data.error || "Failed to send payment link." };
+        }
+        return data;
+      } catch (err: any) {
+        return { error: err.message || "Network error while requesting payment link." };
+      }
+    },
   },
 
   from<TTableName extends string = string, T = Tables<TTableName>>(table: TTableName) {

@@ -1,4 +1,5 @@
 import { djangoApi } from "@/lib/api";
+import { Capacitor } from "@capacitor/core";
 import { toast } from "sonner";
 import type { QueryClient } from "@tanstack/react-query";
 
@@ -59,6 +60,7 @@ export interface LaunchPaymentOptions {
   profile: any;
   queryClient: QueryClient;
   onSuccess?: () => void;
+  onPaymentLinkSent?: () => void;
   onDismiss?: () => void;
   onError?: (err: any) => void;
 }
@@ -70,11 +72,37 @@ export async function launchRazorpayPayment({
   profile,
   queryClient,
   onSuccess,
+  onPaymentLinkSent,
   onDismiss,
   onError,
 }: LaunchPaymentOptions): Promise<boolean> {
   try {
-    // 1. Create order on backend via Razorpay integration
+    // On Android/iOS native apps, use IndiaMART-style B2B Payment Link via Email & SMS
+    // instead of in-app Razorpay checkout (Play Store & App Store policy compliance).
+    if (Capacitor.isNativePlatform()) {
+      const linkRes = await djangoApi.payments.createPaymentLink({
+        plan,
+        rfq_id: rfqId,
+      });
+
+      if (linkRes.error || !linkRes.payment_link_id) {
+        throw new Error(linkRes.error || "Failed to send payment link.");
+      }
+
+      const targets = [linkRes.sent_to_email, linkRes.sent_to_phone].filter(Boolean).join(" & ");
+      toast.success("Payment Link Sent!", {
+        description: targets
+          ? `Sent to ${targets}. Complete the payment from your Email or SMS to activate automatically.`
+          : "Payment link sent to your registered contact. Your plan will activate automatically once paid.",
+        duration: 7000,
+      });
+
+      onPaymentLinkSent?.();
+      onDismiss?.();
+      return true;
+    }
+
+    // 1. Create order on backend via Razorpay integration (Web)
     const orderRes = await djangoApi.payments.createOrder({
       plan,
       rfq_id: rfqId,

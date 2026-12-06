@@ -1735,6 +1735,86 @@ from django.conf import settings
 import razorpay
 from .models import PaymentTransaction
 
+
+def _resolve_plan_and_amount(plan, rfq_id=None):
+    """Resolve normalized plan key, optional RFQRequest, and amount in paise."""
+    rfq_obj = None
+    if plan == 'single':
+        if rfq_id:
+            try:
+                rfq_obj = RFQRequest.objects.get(id=rfq_id)
+            except (RFQRequest.DoesNotExist, Exception):
+                rfq_obj = None
+        return 'single', rfq_obj, 99900  # Rs 999 in paise
+    return 'annual', None, 999900  # Rs 9,999 in paise
+
+
+def _activate_payment_plan(user_profile, plan, rfq_obj=None):
+    """Activate Pro Annual subscription or Single Lead unlock/credit for a profile."""
+    if plan == 'annual':
+        user_profile.is_subscribed = True
+        user_profile.subscription_plan = 'annual'
+        user_profile.subscription_expires_at = timezone.now() + timedelta(days=365)
+        user_profile.verification_tier = 'gold'
+        user_profile.save(update_fields=['is_subscribed', 'subscription_plan', 'subscription_expires_at', 'verification_tier'])
+
+        Notification.objects.create(
+            recipient=user_profile,
+            notification_type='system',
+            title='Pro Annual Plan & Gold Shield Activated!',
+            message="Your annual subscription payment via Razorpay has been verified. You now enjoy priority placement, direct access to all trade opportunities, and Gold Shield status.",
+            link='/workspace'
+        )
+        return {
+            'status': 'success',
+            'plan': 'annual',
+            'message': 'Pro Annual Subscription activated with Gold Shield status!'
+        }
+
+    if plan == 'single':
+        user_profile.is_subscribed = False
+        user_profile.subscription_plan = 'single'
+
+        if rfq_obj is not None:
+            RFQUnlock.objects.get_or_create(rfq=rfq_obj, supplier=user_profile)
+            user_profile.save(update_fields=['is_subscribed', 'subscription_plan'])
+            Notification.objects.create(
+                recipient=user_profile,
+                notification_type='system',
+                title='Buy Lead Unlocked (1 Lead)',
+                message=f"Payment verified for '{rfq_obj.product_title}'. You can now review specifications and submit your quotation for this requirement.",
+                link=f"/live-rfqs/{rfq_obj.id}"
+            )
+            return {
+                'status': 'success',
+                'plan': 'single',
+                'rfq_id': str(rfq_obj.id),
+                'message': f"Single buy lead for '{rfq_obj.product_title}' unlocked successfully!"
+            }
+
+        user_profile.single_lead_credits = (user_profile.single_lead_credits or 0) + 1
+        user_profile.save(update_fields=['single_lead_credits', 'is_subscribed', 'subscription_plan'])
+        Notification.objects.create(
+            recipient=user_profile,
+            notification_type='system',
+            title='Single Lead Pass (1 Quote Available)',
+            message="Your single lead pass is active. You can unlock and submit 1 quote to any live requirement of your choice.",
+            link="/live-rfqs"
+        )
+        return {
+            'status': 'success',
+            'plan': 'single',
+            'single_lead_credits': user_profile.single_lead_credits,
+            'message': 'Single lead pass credited! You can unlock and quote on 1 requirement of your choice.'
+        }
+
+    return {
+        'status': 'success',
+        'plan': plan,
+        'message': 'Payment verified successfully.'
+    }
+
+
 class CreatePaymentOrderView(APIView):
     authentication_classes = [TokenAuthentication]
     permission_classes = [IsAuthenticated]
@@ -1744,20 +1824,10 @@ class CreatePaymentOrderView(APIView):
         if not user_profile:
             return Response({'error': 'User profile not found'}, status=status.HTTP_400_BAD_REQUEST)
 
-        plan = request.data.get('plan', 'annual')
-        rfq_id = request.data.get('rfq_id')
-
-        rfq_obj = None
-        if plan == 'single':
-            if rfq_id:
-                try:
-                    rfq_obj = RFQRequest.objects.get(id=rfq_id)
-                except (RFQRequest.DoesNotExist, Exception):
-                    rfq_obj = None
-            amount = 99900  # Rs 999 in paise
-        else:
-            plan = 'annual'
-            amount = 999900  # Rs 9,999 in paise
+        plan, rfq_obj, amount = _resolve_plan_and_amount(
+            request.data.get('plan', 'annual'),
+            request.data.get('rfq_id'),
+        )
 
         key_id = getattr(settings, 'RAZORPAY_KEY_ID', 'rzp_test_5173DemoMockKey')
         key_secret = getattr(settings, 'RAZORPAY_KEY_SECRET', 'test_secret_mock_key_demo')
@@ -1864,72 +1934,112 @@ class VerifyPaymentView(APIView):
                 rfq_id = str(txn.rfq.id)
 
         # Apply membership or lead unlock
-        if plan == 'annual':
-            user_profile.is_subscribed = True
-            user_profile.subscription_plan = 'annual'
-            user_profile.subscription_expires_at = timezone.now() + timedelta(days=365)
-            user_profile.verification_tier = 'gold'
-            user_profile.save(update_fields=['is_subscribed', 'subscription_plan', 'subscription_expires_at', 'verification_tier'])
+        rfq_obj = txn.rfq if txn else None
+        if plan == 'single' and rfq_obj is None and rfq_id:
+            try:
+                rfq_obj = RFQRequest.objects.get(id=rfq_id)
+            except (RFQRequest.DoesNotExist, Exception):
+                rfq_obj = None
 
-            Notification.objects.create(
-                recipient=user_profile,
-                notification_type='system',
-                title='Pro Annual Plan & Gold Shield Activated!',
-                message="Your annual subscription payment via Razorpay has been verified. You now enjoy priority placement, direct access to all trade opportunities, and Gold Shield status.",
-                link='/workspace'
-            )
-            return Response({
-                'status': 'success',
-                'plan': 'annual',
-                'message': 'Pro Annual Subscription activated with Gold Shield status!'
-            })
+        return Response(_activate_payment_plan(user_profile, plan, rfq_obj=rfq_obj))
 
-        elif plan == 'single':
-            user_profile.is_subscribed = False
-            user_profile.subscription_plan = 'single'
 
-            if rfq_id:
-                try:
-                    rfq_obj = RFQRequest.objects.get(id=rfq_id)
-                    RFQUnlock.objects.get_or_create(rfq=rfq_obj, supplier=user_profile)
-                    user_profile.save(update_fields=['is_subscribed', 'subscription_plan'])
-                    Notification.objects.create(
-                        recipient=user_profile,
-                        notification_type='system',
-                        title='Buy Lead Unlocked (1 Lead)',
-                        message=f"Payment verified for '{rfq_obj.product_title}'. You can now review specifications and submit your quotation for this requirement.",
-                        link=f"/live-rfqs/{rfq_obj.id}"
-                    )
-                    return Response({
-                        'status': 'success',
-                        'plan': 'single',
-                        'rfq_id': str(rfq_obj.id),
-                        'message': f"Single buy lead for '{rfq_obj.product_title}' unlocked successfully!"
-                    })
-                except RFQRequest.DoesNotExist:
-                    pass
+class CreatePaymentLinkView(APIView):
+    """
+    Create a Razorpay Payment Link and have Razorpay send it via SMS & Email
+    for IndiaMART-style B2B invoicing / mobile compliance.
+    """
+    authentication_classes = [TokenAuthentication]
+    permission_classes = [IsAuthenticated]
 
-            user_profile.single_lead_credits = (user_profile.single_lead_credits or 0) + 1
-            user_profile.save(update_fields=['single_lead_credits', 'is_subscribed', 'subscription_plan'])
-            Notification.objects.create(
-                recipient=user_profile,
-                notification_type='system',
-                title='Single Lead Pass (1 Quote Available)',
-                message="Your single lead pass is active. You can unlock and submit 1 quote to any live requirement of your choice.",
-                link="/live-rfqs"
-            )
-            return Response({
-                'status': 'success',
-                'plan': 'single',
-                'single_lead_credits': user_profile.single_lead_credits,
-                'message': 'Single lead pass credited! You can unlock and quote on 1 requirement of your choice.'
-            })
+    def post(self, request, *args, **kwargs):
+        user_profile = getattr(request.user, 'profile', None)
+        if not user_profile:
+            return Response({'error': 'User profile not found'}, status=status.HTTP_400_BAD_REQUEST)
+
+        plan, rfq_obj, amount = _resolve_plan_and_amount(
+            request.data.get('plan', 'annual'),
+            request.data.get('rfq_id'),
+        )
+
+        key_id = getattr(settings, 'RAZORPAY_KEY_ID', 'rzp_test_5173DemoMockKey')
+        key_secret = getattr(settings, 'RAZORPAY_KEY_SECRET', 'test_secret_mock_key_demo')
+
+        description = (
+            'AABA Pro Annual Subscription (1 Year + Gold Shield)'
+            if plan == 'annual'
+            else f"AABA Single Buy Lead Pass ({rfq_obj.product_title if rfq_obj else 'Requirement'})"
+        )
+
+        is_mock = not key_id or key_id.startswith('rzp_test_5173Demo')
+        plink_id = None
+        short_url = None
+
+        if not is_mock:
+            try:
+                client = razorpay.Client(auth=(key_id, key_secret))
+                customer = {
+                    'name': (user_profile.company_name or getattr(user_profile, 'contact_person', '') or 'AABA Business Member')[:100],
+                }
+                if user_profile.email:
+                    customer['email'] = user_profile.email
+                if user_profile.phone:
+                    customer['contact'] = user_profile.phone
+
+                link_payload = {
+                    'amount': amount,
+                    'currency': 'INR',
+                    'accept_partial': False,
+                    'reference_id': f"aaba_pl_{uuid.uuid4().hex[:12]}",
+                    'description': description[:255],
+                    'customer': customer,
+                    'notify': {
+                        'sms': bool(user_profile.phone),
+                        'email': bool(user_profile.email),
+                    },
+                    'reminder_enable': True,
+                    'notes': {
+                        'user_id': str(user_profile.id),
+                        'email': user_profile.email or '',
+                        'plan': plan,
+                        'rfq_id': str(rfq_obj.id) if rfq_obj else '',
+                    },
+                }
+                rp_link = client.payment_link.create(data=link_payload)
+                plink_id = rp_link.get('id')
+                short_url = rp_link.get('short_url')
+            except Exception as e:
+                return Response(
+                    {'error': f'Failed to create Razorpay payment link: {str(e)}'},
+                    status=status.HTTP_502_BAD_GATEWAY,
+                )
+
+        if not plink_id:
+            plink_id = f"plink_mock_{uuid.uuid4().hex[:12]}"
+            short_url = f"https://rzp.io/i/{plink_id}"
+
+        PaymentTransaction.objects.create(
+            user=user_profile,
+            plan=plan,
+            rfq=rfq_obj,
+            amount=amount,
+            currency='INR',
+            razorpay_order_id=plink_id,
+            status='created',
+        )
 
         return Response({
-            'status': 'success',
+            'payment_link_id': plink_id,
+            'short_url': short_url,
+            'amount': amount,
+            'currency': 'INR',
             'plan': plan,
-            'message': 'Payment verified successfully.'
-        })
+            'rfq_id': str(rfq_obj.id) if rfq_obj else None,
+            'sent_to_email': user_profile.email or '',
+            'sent_to_phone': user_profile.phone or '',
+            'is_mock': is_mock,
+            'message': 'Payment link sent to your registered email and mobile number.',
+        }, status=status.HTTP_201_CREATED)
 
 
 class RazorpayWebhookView(APIView):
@@ -1954,9 +2064,10 @@ class RazorpayWebhookView(APIView):
 
         event_payload = request.data
         event_type = event_payload.get('event')
+        payload_data = event_payload.get('payload', {})
 
         if event_type in ['order.paid', 'payment.captured']:
-            payment_entity = event_payload.get('payload', {}).get('payment', {}).get('entity', {})
+            payment_entity = payload_data.get('payment', {}).get('entity', {})
             order_id = payment_entity.get('order_id')
             payment_id = payment_entity.get('id')
 
@@ -1967,35 +2078,22 @@ class RazorpayWebhookView(APIView):
                     if payment_id:
                         txn.razorpay_payment_id = payment_id
                     txn.save(update_fields=['status', 'razorpay_payment_id', 'updated_at'])
+                    _activate_payment_plan(txn.user, txn.plan, rfq_obj=txn.rfq)
 
-                    user_profile = txn.user
-                    if txn.plan == 'annual':
-                        user_profile.is_subscribed = True
-                        user_profile.subscription_plan = 'annual'
-                        user_profile.subscription_expires_at = timezone.now() + timedelta(days=365)
-                        user_profile.verification_tier = 'gold'
-                        user_profile.save(update_fields=['is_subscribed', 'subscription_plan', 'subscription_expires_at', 'verification_tier'])
+        elif event_type == 'payment_link.paid':
+            plink_entity = payload_data.get('payment_link', {}).get('entity', {})
+            payment_entity = payload_data.get('payment', {}).get('entity', {})
+            plink_id = plink_entity.get('id')
+            payment_id = payment_entity.get('id')
 
-                        Notification.objects.get_or_create(
-                            recipient=user_profile,
-                            title='Pro Annual Plan & Gold Shield Activated!',
-                            defaults={
-                                'notification_type': 'system',
-                                'message': "Your annual subscription payment via Razorpay has been verified. You now enjoy priority placement, direct access to all trade opportunities, and Gold Shield status.",
-                                'link': '/workspace'
-                            }
-                        )
-                    elif txn.plan == 'single' and txn.rfq:
-                        RFQUnlock.objects.get_or_create(rfq=txn.rfq, supplier=user_profile)
-                        Notification.objects.get_or_create(
-                            recipient=user_profile,
-                            title='Buy Lead Unlocked!',
-                            defaults={
-                                'notification_type': 'system',
-                                'message': f"Payment verified for '{txn.rfq.product_title}'. You can now review specifications and submit your FOB/CIF quotation.",
-                                'link': f"/rfqs/{txn.rfq.id}"
-                            }
-                        )
+            if plink_id:
+                txn = PaymentTransaction.objects.filter(razorpay_order_id=plink_id).first()
+                if txn and txn.status != 'paid':
+                    txn.status = 'paid'
+                    if payment_id:
+                        txn.razorpay_payment_id = payment_id
+                    txn.save(update_fields=['status', 'razorpay_payment_id', 'updated_at'])
+                    _activate_payment_plan(txn.user, txn.plan, rfq_obj=txn.rfq)
 
         return Response({'status': 'ok'}, status=status.HTTP_200_OK)
 

@@ -1,6 +1,7 @@
 
 import { useState, useEffect } from "react";
 import { launchRazorpayPayment } from "@/lib/razorpay";
+import { isNative } from "@/lib/capacitor";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { djangoApi } from "@/lib/api";
@@ -391,21 +392,23 @@ export function SubscriptionModal({
               onClick={() => handleSubscribe(selectedPlan)}
             >
               {loading ? (
-                "Activating…"
+                isNative ? "Sending Payment Link…" : "Activating…"
               ) : selectedPlan === "annual" || selectedPlan === "monthly" ? (
                 <>
-                  Buy Now — ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr + GST
+                  {isNative ? "Request Payment Link" : "Buy Now"} — ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr + GST
                   <ArrowRight className="ml-1.5 size-4" />
                 </>
               ) : (
                 <>
-                  Buy Now — ₹{SINGLE_PRICE.toLocaleString("en-IN")}/lead + GST
+                  {isNative ? "Request Payment Link" : "Buy Now"} — ₹{SINGLE_PRICE.toLocaleString("en-IN")}/lead + GST
                   <ArrowRight className="ml-1.5 size-4" />
                 </>
               )}
             </Button>
             <p className="text-center text-[10px] text-muted-foreground">
-              *GST applicable · Instant activation · 1-year full platform access
+              {isNative
+                ? "*GST applicable · Payment link sent via Email & SMS · Auto-activates after payment"
+                : "*GST applicable · Instant activation · 1-year full platform access"}
             </p>
           </div>
         )}
