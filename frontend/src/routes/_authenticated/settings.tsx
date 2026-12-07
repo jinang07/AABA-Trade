@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -9,7 +9,18 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { Building2, PackagePlus, Headphones, Phone, MessageSquare, ImagePlus, X, ZoomIn, Pencil, AlertCircle, Layers, Check, FileCheck2, CreditCard, Plus, Bell, BellRing } from "lucide-react";
+import { Building2, PackagePlus, Headphones, Phone, MessageSquare, ImagePlus, X, ZoomIn, Pencil, AlertCircle, Layers, Check, FileCheck2, CreditCard, Plus, Bell, BellRing, Trash2 } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils";
 import { requestPushPermissionAndRegister, getPushPermissionStatus } from "@/lib/push-notifications";
 import { Capacitor } from "@capacitor/core";
@@ -497,6 +508,28 @@ function Settings() {
 }
 
 function HelpAndSupport() {
+  const navigate = useNavigate();
+  const qc = useQueryClient();
+  const [deleting, setDeleting] = useState(false);
+
+  async function handleDeleteAccount() {
+    setDeleting(true);
+    try {
+      const { error } = await djangoApi.auth.deleteAccount();
+      if (error) {
+        toast.error(error.message || "Could not delete account. Please try again.");
+        setDeleting(false);
+        return;
+      }
+      qc.clear();
+      toast.success("Your account has been permanently deleted.");
+      navigate({ to: "/auth", search: { mode: "signin" } });
+    } catch {
+      toast.error("Failed to delete account. Please try again.");
+      setDeleting(false);
+    }
+  }
+
   return (
     <section className="surface p-6 sm:p-8 space-y-6">
       <div className="border-b border-border pb-4">
@@ -535,6 +568,49 @@ function HelpAndSupport() {
             <span>WhatsApp</span>
           </a>
         </div>
+      </div>
+
+      {/* Account Deletion (Required for App Store compliance) */}
+      <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="space-y-1">
+          <h3 className="text-sm font-semibold text-foreground">Delete Account</h3>
+          <p className="text-xs text-muted-foreground leading-relaxed">
+            Permanently delete your AABA Trade account, company profile, and associated data. This action cannot be undone.
+          </p>
+        </div>
+
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              type="button"
+              variant="destructive"
+              size="sm"
+              disabled={deleting}
+              className="shrink-0 cursor-pointer"
+            >
+              <Trash2 className="h-4 w-4 mr-1.5" />
+              {deleting ? "Deleting..." : "Delete Account"}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete your account permanently?</AlertDialogTitle>
+              <AlertDialogDescription>
+                This will permanently remove your AABA Trade account, profile, and catalog data. You will be signed out immediately and this action cannot be undone.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={handleDeleteAccount}
+                disabled={deleting}
+                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              >
+                {deleting ? "Deleting..." : "Yes, Delete Account"}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </section>
   );

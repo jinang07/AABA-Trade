@@ -1223,6 +1223,42 @@ export const djangoApi = {
       return { error: null };
     },
 
+    async deleteAccount(): Promise<{ error: Error | null }> {
+      const token = typeof window !== "undefined" ? localStorage.getItem(AUTH_TOKEN_STORAGE_NAME) : null;
+
+      if (!token) {
+        return { error: new Error("You must be signed in to delete your account.") };
+      }
+
+      try {
+        const res = await fetch(`${getDjangoApiBase()}/auth/delete_account/`, {
+          method: "DELETE",
+          headers: {
+            Authorization: `Token ${token}`,
+          },
+        });
+
+        if (!res.ok) {
+          const data = await res.json().catch(() => ({}));
+          return { error: new Error(data.error || data.detail || "Failed to delete account.") };
+        }
+      } catch (err) {
+        return {
+          error: err instanceof Error ? err : new Error("Network error while deleting account."),
+        };
+      }
+
+      if (typeof window !== "undefined") {
+        localStorage.removeItem(AUTH_TOKEN_STORAGE_NAME);
+        localStorage.removeItem(USER_KEY);
+        localStorage.removeItem(PROFILE_KEY);
+      }
+
+      notifyAuthSubscribers("SIGNED_OUT", null);
+
+      return { error: null };
+    },
+
     async requestPasswordResetOTP(
       email: string,
     ): Promise<{ success: boolean; message?: string; error?: string }> {

@@ -23,9 +23,10 @@ import {
   ArrowRight,
   ShieldCheck,
   Zap,
-  BadgeIndianRupee,
   Users,
   Star,
+  MailCheck,
+  Building2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -72,6 +73,17 @@ export function SubscriptionModal({
   const [internalOpen, setInternalOpen] = useState(false);
   const [compulsoryProfileOpen, setCompulsoryProfileOpen] = useState(false);
   const [compulsoryProductOpen, setCompulsoryProductOpen] = useState(false);
+  const [linkConfirmation, setLinkConfirmation] = useState<{
+    email?: string;
+    phone?: string;
+    plan: "single" | "annual";
+  } | null>(null);
+
+  useEffect(() => {
+    if (!open && !internalOpen) {
+      setLinkConfirmation(null);
+    }
+  }, [open, internalOpen]);
 
   const isControlled = open !== undefined;
   const showModal = isControlled ? open : internalOpen;
@@ -110,8 +122,33 @@ export function SubscriptionModal({
     }
 
     setLoading(true);
-    setShowModal(false); // Close dialog so Radix modal focus trap doesn't block Razorpay
     const targetPlan = plan === "single" ? "single" : "annual";
+
+    if (isNative) {
+      try {
+        const linkRes = await djangoApi.payments.createPaymentLink({
+          plan: targetPlan,
+          rfq_id: rfqId,
+        });
+
+        if (linkRes.error || !linkRes.payment_link_id) {
+          throw new Error(linkRes.error || "Failed to send payment link.");
+        }
+
+        setLinkConfirmation({
+          email: linkRes.sent_to_email || profile?.email || undefined,
+          phone: linkRes.sent_to_phone || profile?.whatsapp || profile?.phone || undefined,
+          plan: targetPlan,
+        });
+      } catch (err: any) {
+        toast.error(err?.message || "Could not send payment link. Please try again.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
+    setShowModal(false); // Close dialog so Radix modal focus trap doesn't block Razorpay
 
     await launchRazorpayPayment({
       plan: targetPlan,
@@ -195,35 +232,39 @@ export function SubscriptionModal({
       )}
       <Dialog open={showModal} onOpenChange={setShowModal}>
       {trigger && <DialogTrigger asChild>{trigger}</DialogTrigger>}
-      <DialogContent className="border-border/80 p-0 overflow-hidden bg-card max-h-[92dvh] sm:max-h-[88dvh] flex flex-col gap-0 w-[calc(100%-1.25rem)] sm:w-full max-w-md sm:max-w-lg [&_[data-slot=dialog-close]]:text-white/80 [&_[data-slot=dialog-close]]:bg-white/10 [&_[data-slot=dialog-close]]:hover:bg-white/20 [&_[data-slot=dialog-close]]:hover:text-white">
+      <DialogContent className="inset-0 left-0 top-0 translate-x-0 translate-y-0 w-screen h-[100dvh] max-w-none max-h-none rounded-none z-[100] sm:inset-auto sm:left-1/2 sm:top-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:w-full sm:max-w-lg sm:h-auto sm:max-h-[90dvh] sm:rounded-2xl border-border/80 p-0 overflow-hidden bg-card flex flex-col gap-0 [&_[data-slot=dialog-close]]:text-white/80 [&_[data-slot=dialog-close]]:bg-white/10 [&_[data-slot=dialog-close]]:hover:bg-white/20 [&_[data-slot=dialog-close]]:hover:text-white">
         {/* Header — compact, never scrolls */}
-        <div className="shrink-0 bg-gradient-to-br from-navy via-navy to-saffron/20 px-4 py-3 sm:px-5 sm:py-3.5 text-white border-b border-white/10">
+        <div className="shrink-0 bg-gradient-to-br from-navy via-navy to-saffron/20 px-4 pt-[calc(0.85rem+env(safe-area-inset-top))] pb-3.5 sm:px-5 sm:py-4 text-white border-b border-white/10">
           {/* Top row: badge + status */}
           <div className="flex items-center justify-between gap-2 min-w-0 pr-9">
             <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-saffron/20 border border-saffron/40 px-2.5 py-0.5 text-[10px] sm:text-[11px] font-bold text-saffron uppercase tracking-wide">
               <Crown className="size-3 fill-current" />
-              AABA Pro
+              AABA EXPORTER MEMBERSHIP
             </span>
             {isSubscribed ? (
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 text-[11px] font-semibold">
                 <Check className="size-3" /> Active
               </span>
             ) : (
-              <span className="text-[11px] text-white/70 font-medium shrink-0">Cancel anytime</span>
+              <span className="text-[11px] text-white/70 font-medium shrink-0">B2B Trade Verification</span>
             )}
           </div>
           <DialogTitle className="mt-2 font-display text-base sm:text-lg font-bold text-white leading-tight">
             {isSubscribed
-              ? "Manage Your Pro Subscription"
-              : "Unlock Gold Shield Verification & Buyer Contacts"}
+              ? "Manage Your Exporter Membership"
+              : linkConfirmation
+                ? "Trade Invoice & Payment Link Requested"
+                : "Become a Verified Exporter & Bid on Live GCC/Africa Tenders"}
           </DialogTitle>
-          <DialogDescription className="mt-0.5 text-[11px] sm:text-xs text-white/70 leading-normal">
-            Earn the prestigious Gold Shield badge, unlock direct buyer WhatsApp contacts & quote on live tenders.
+          <DialogDescription className="mt-1 text-[11px] sm:text-xs text-white/75 leading-normal">
+            {linkConfirmation
+              ? "Complete your payment via Email or WhatsApp/SMS to activate your membership."
+              : "Complete your IEC/GST exporter verification, submit FOB/CIF quotes, and connect with verified international buyers."}
           </DialogDescription>
         </div>
 
         {/* Scrollable body — min-h-0 is critical for flex scroll on mobile */}
-        <div className="overflow-y-auto flex-1 min-h-0 p-3 sm:p-4">
+        <div className="overflow-y-auto flex-1 min-h-0 p-3.5 sm:p-4">
           {isSubscribed ? (
             /* ── Active subscriber view ── */
             <div className="space-y-4">
@@ -232,12 +273,11 @@ export function SubscriptionModal({
                 <div>
                   <p className="font-semibold text-sm">
                     {profile?.subscription_plan === "single"
-                      ? "Single RFQ Lead Pass — ₹999 + GST"
-                      : "AABA Pro Annual — ₹9,999/year"}
+                      ? "Single RFQ / Tender Quote Submission — ₹999 + GST"
+                      : "AABA Verified Exporter Annual Plan — ₹9,999/year"}
                   </p>
                   <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">
-                    You have full access to buyer contacts, quotation sending, tenders, and
-                    knowledge hub. Your profile is recommended first to importers.
+                    You have full access to buyer trade introductions, FOB/CIF quotation submission, live GCC/Africa tenders, and our Export Trade Desk.
                   </p>
                 </div>
               </div>
@@ -251,12 +291,59 @@ export function SubscriptionModal({
                 </Button>
               </div>
             </div>
+          ) : linkConfirmation ? (
+            /* ── Confirmation screen after requesting payment link ── */
+            <div className="py-4 sm:py-6 space-y-5 text-center">
+              <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-500">
+                <MailCheck className="size-7" />
+              </div>
+
+              <div className="space-y-2 max-w-md mx-auto">
+                <h3 className="font-display text-lg font-bold text-foreground">
+                  Trade Invoice & Payment Link Requested
+                </h3>
+                <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+                  We have sent an official proforma invoice and secure payment link to your registered business email{" "}
+                  <strong className="text-foreground">
+                    ({linkConfirmation.email || "your registered email"})
+                  </strong>{" "}
+                  and WhatsApp/SMS{" "}
+                  <strong className="text-foreground">
+                    ({linkConfirmation.phone || "your registered phone"})
+                  </strong>
+                  . Need help with IEC verification or GST billing? Contact our Export Trade Desk.
+                </p>
+              </div>
+
+              <div className="rounded-xl border border-border bg-muted/40 p-3.5 text-left space-y-1.5 max-w-md mx-auto">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <Building2 className="size-4 text-saffron shrink-0" />
+                  <span>What happens next?</span>
+                </div>
+                <p className="text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
+                  Complete the invoice payment from your Email or WhatsApp/SMS in your browser. Once confirmed, your AABA Verified Exporter status activates automatically.
+                </p>
+              </div>
+
+              <div className="pt-2 max-w-md mx-auto space-y-2">
+                <Button
+                  size="lg"
+                  className="w-full h-11 font-bold cursor-pointer bg-saffron text-navy-dark hover:bg-saffron/90"
+                  onClick={() => {
+                    setLinkConfirmation(null);
+                    setShowModal(false);
+                  }}
+                >
+                  Done
+                </Button>
+              </div>
+            </div>
           ) : (
             /* ── Plan picker view ── */
-            <div className="space-y-3">
+            <div className="space-y-3 pb-2">
               {/* Plan cards — stacked vertically, full width */}
 
-              {/* ── Card 1: Single RFQ Lead ── */}
+              {/* ── Card 1: Single RFQ / Tender Quote Submission ── */}
               <button
                 type="button"
                 onClick={() => setSelectedPlan("single")}
@@ -269,7 +356,7 @@ export function SubscriptionModal({
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="font-display text-sm sm:text-base font-bold text-foreground">
-                    Single Buyer / RFQ Lead
+                    Single RFQ / Tender Quote Submission
                   </p>
                   {selectedPlan === "single" && (
                     <span className="shrink-0 size-4.5 sm:size-5 flex items-center justify-center rounded-full bg-primary text-white text-[10px] font-bold">
@@ -281,23 +368,23 @@ export function SubscriptionModal({
                   <span className="font-display text-2xl sm:text-3xl font-extrabold text-foreground">
                     ₹{SINGLE_PRICE.toLocaleString("en-IN")}
                   </span>
-                  <span className="text-xs text-muted-foreground">+ GST per lead</span>
+                  <span className="text-xs text-muted-foreground">+ GST per quote</span>
                 </div>
                 <p className="mt-1 text-[11px] sm:text-xs text-muted-foreground leading-relaxed">
-                  Unlock quotation access for <em>one specific requirement</em>. Pay only when you want to quote on that exact lead.
+                  Submit an official FOB/CIF export quotation for one specific buyer requirement. Pay only when bidding on an active order.
                 </p>
                 <ul className="mt-2.5 space-y-1 text-[11px] sm:text-xs text-foreground">
                   {[
-                    "Quotation access unlocked for this specific requirement",
-                    "Direct buyer WhatsApp & contact details unmasked if quote is accepted",
-                    "No Gold Shield or Pro subscription access",
-                    "No access to trade opportunities or knowledge articles",
+                    "Official export quotation submission for 1 verified buyer RFQ",
+                    "Direct buyer trade introduction & coordination once quote is accepted",
+                    "Does not include Gold Shield IEC/GST Exporter Verification",
+                    "Does not include Live GCC/Africa Tender bidding or Trade Desk",
                   ].map((f, i) => (
-                    <li key={f} className="flex items-center gap-1.5">
+                    <li key={f} className="flex items-start gap-1.5">
                       {i < 2 ? (
-                        <Check className="size-3.5 text-primary shrink-0" />
+                        <Check className="size-3.5 text-primary shrink-0 mt-0.5" />
                       ) : (
-                        <Lock className="size-3.5 text-muted-foreground/70 shrink-0" />
+                        <Lock className="size-3.5 text-muted-foreground/70 shrink-0 mt-0.5" />
                       )}
                       <span className={i >= 2 ? "text-muted-foreground" : ""}>{f}</span>
                     </li>
@@ -305,7 +392,7 @@ export function SubscriptionModal({
                 </ul>
               </button>
 
-              {/* ── Card 2: Annual Pro ── */}
+              {/* ── Card 2: AABA Verified Exporter Annual Plan ── */}
               <div className="relative pt-2.5">
                 {/* Early bird offer badge */}
                 <div className="absolute top-0 right-3 z-10">
@@ -328,14 +415,14 @@ export function SubscriptionModal({
                     <div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <p className="font-display text-sm sm:text-base font-bold text-foreground">
-                          AABA Pro Annual Plan
+                          AABA Verified Exporter Annual Plan
                         </p>
                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400">
-                          <ShieldCheck className="size-3 fill-amber-500/20 text-amber-500" /> Gold Shield Badge
+                          <ShieldCheck className="size-3 fill-amber-500/20 text-amber-500" /> Gold Shield Verified
                         </span>
                       </div>
                       <p className="text-[10px] sm:text-[11px] text-muted-foreground mt-0.5">
-                        Includes official Gold Shield trust mark · Recommended first to international buyers
+                        Includes IEC/GST business verification & full access to GCC/Africa export tenders
                       </p>
                     </div>
                     {(selectedPlan === "annual" || selectedPlan === "monthly") && (
@@ -356,17 +443,17 @@ export function SubscriptionModal({
                   <p className="text-[10px] sm:text-[11px] text-amber-600 dark:text-amber-400 font-medium mt-1">
                     Special ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/- + GST for first 100 customers (₹{REGULAR_ANNUAL_PRICE.toLocaleString("en-IN")}/- + GST afterward)
                   </p>
-                  <ul className="mt-2.5 space-y-1 text-[11px] sm:text-xs text-foreground">
+                  <ul className="mt-2.5 space-y-1.5 text-[11px] sm:text-xs text-foreground">
                     {[
-                      "Exclusive Gold Shield trust badge on your profile & products",
-                      "Recommended FIRST to international buyers & top placement",
-                      "Unlimited buyer contact reveals & WhatsApp chat",
-                      "Send FOB & CIF quotations directly on open RFQs",
-                      "Full Knowledge Hub access & Live GCC/Africa Tenders",
-                      "Complete 1 year validity & priority support",
+                      "Gold Shield Exporter Verification (IEC, GST & Business Credential Audit + Certificate)",
+                      "Featured Verified Exporter Listing in GCC & Africa Importer Directory",
+                      "Unlimited direct trade introductions & buyer coordination",
+                      "Submit unlimited FOB & CIF export quotations on open RFQs",
+                      "Full access to Live GCC/Africa Tenders & Dedicated Export Trade Desk",
+                      "Complete 1-year trade membership & priority export manager support",
                     ].map((f) => (
-                      <li key={f} className="flex items-center gap-1.5">
-                        <Check className="size-3.5 text-saffron shrink-0" />
+                      <li key={f} className="flex items-start gap-1.5">
+                        <Check className="size-3.5 text-saffron shrink-0 mt-0.5" />
                         <span>{f}</span>
                       </li>
                     ))}
@@ -378,8 +465,8 @@ export function SubscriptionModal({
         </div>
 
         {/* Sticky bottom CTA footer */}
-        {!isSubscribed && (
-          <div className="shrink-0 border-t border-border bg-card p-3 sm:p-3.5 space-y-1.5">
+        {!isSubscribed && !linkConfirmation && (
+          <div className="shrink-0 border-t border-border bg-card px-3.5 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:p-3.5 space-y-1.5">
             <Button
               size="lg"
               className={cn(
@@ -400,15 +487,15 @@ export function SubscriptionModal({
                 </>
               ) : (
                 <>
-                  {isNative ? "Request Payment Link" : "Buy Now"} — ₹{SINGLE_PRICE.toLocaleString("en-IN")}/lead + GST
+                  {isNative ? "Request Payment Link" : "Buy Now"} — ₹{SINGLE_PRICE.toLocaleString("en-IN")} + GST
                   <ArrowRight className="ml-1.5 size-4" />
                 </>
               )}
             </Button>
-            <p className="text-center text-[10px] text-muted-foreground">
+            <p className="text-center text-[10px] text-muted-foreground leading-snug">
               {isNative
-                ? "*GST applicable · Payment link sent via Email & SMS · Auto-activates after payment"
-                : "*GST applicable · Instant activation · 1-year full platform access"}
+                ? "*18% GST invoice provided for Input Tax Credit · Payment link sent via Email & SMS"
+                : "*18% GST invoice provided for Input Tax Credit · Instant activation · 1-year trade membership"}
             </p>
           </div>
         )}

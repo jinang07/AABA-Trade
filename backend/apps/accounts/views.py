@@ -573,3 +573,31 @@ class ResetPasswordWithOtpView(APIView):
             'success': True,
             'message': 'Password has been reset successfully. You can now sign in with your new password.'
         })
+
+
+class DeleteAccountView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def delete(self, request):
+        return self._delete_account(request)
+
+    def post(self, request):
+        return self._delete_account(request)
+
+    def _delete_account(self, request):
+        user = request.user
+        email = (user.email or user.username or '').strip()
+
+        # Remove DRF auth tokens
+        Token.objects.filter(user=user).delete()
+
+        # Remove linked profile (and any unlinked profile matching this email)
+        profile = getattr(user, 'profile', None)
+        if profile:
+            profile.delete()
+        if email:
+            Profile.objects.filter(email__iexact=email, user__isnull=True).delete()
+
+        user.delete()
+        logger.info("🗑️ Account deleted for user: %s", email or user.id)
+        return Response({'success': True, 'message': 'Your account has been permanently deleted.'})

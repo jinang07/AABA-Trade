@@ -10,6 +10,7 @@ from .views import (
     ForgotPasswordView,
     VerifyResetOtpView,
     ResetPasswordWithOtpView,
+    DeleteAccountView,
 )
 
 router = DefaultRouter()
@@ -24,5 +25,6 @@ urlpatterns = [
     path('auth/forgot_password/', ForgotPasswordView.as_view(), name='forgot_password'),
     path('auth/verify_reset_otp/', VerifyResetOtpView.as_view(), name='verify_reset_otp'),
     path('auth/reset_password/', ResetPasswordWithOtpView.as_view(), name='reset_password'),
+    path('auth/delete_account/', DeleteAccountView.as_view(), name='delete_account'),
     path('', include(router.urls)),
 ]

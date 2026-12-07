@@ -66,5 +66,11 @@
 	</array>
 	<key>UIViewControllerBasedStatusBarAppearance</key>
 	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>AABA Trade needs camera access so you can take product and profile photos.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>AABA Trade needs photo library access so you can upload product images and documents.</string>
 </dict>
 </plist>

@@ -4,7 +4,7 @@
 > **Status:** Production-Ready & Feature Complete (Web SSR + Cross-Platform Android / iOS Hybrid)  
 > **Local Endpoints:** Frontend: `http://localhost:8080/` | Backend API: `http://localhost:8000/api/`  
 > **Current Version:** Android Release Bundle: `v1.1.10` (Build `12`) | Internal Testing Track Ready  
-> **Last Updated:** November 2026 (Internal Testing .AAB Release v1.1.10 / Build 12, Strict Pro Gating & Preview UX for Tenders & Knowledge Hub, Responsive Heading Wrapping Fix, Post-Deal Trade Desk Guard)
+> **Last Updated:** December 2026 (Play Store & App Store Compliant IndiaMART-Style B2B Payment Link Flow, `payment_link.paid` Webhook Auto-Activation, Internal Testing .AAB Release v1.1.10 / Build 12)
 
 ---
 
@@ -48,9 +48,10 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
   - Mutually agreed terms in the Trade Desk automatically propagate to the accepted quote (unit price, Incoterm, currency) and update total deal value with 100% precision.
 - **Strict RFQ Form Validation & Compulsory Parameters:**
   - Standardized required fields across `PostRfq`, `AddRequirementModal`, and `EditRequirementModal` (Product Title, Description, HS Code, Industry Category, Quantity & Unit, Target Price, Incoterm, Delivery Timeline, Destination Port & Country, Quality Specifications) prevent low-intent or incomplete RFQ spam.
-- **Android Native Intent Interception & Deep-Link UPI Payment Engine:**
-  - `MainActivity.java` integrates custom `BridgeWebViewClient.shouldOverrideUrlLoading` that intercepts deep-link schemes (`upi://`, `tez://`, `phonepe://`, `paytmmp://`, `bhim://`) and `intent://` URIs, launching native UPI apps (Google Pay, PhonePe, Paytm, BHIM) directly.
-  - `AndroidManifest.xml` includes `<queries>` declarations for payment apps, and Razorpay is configured with `webview_intent: true` and full payment methods (UPI, Card, Netbanking, Wallets, EMI).
+- **Store-Compliant Hybrid B2B Payment Architecture (Web Checkout + Native Payment Links):**
+  - **Web Browser (`!Capacitor.isNativePlatform()`):** Direct Razorpay Checkout modal (`/api/payments/create-order/` + `/api/payments/verify-payment/`).
+  - **Android & iOS Native Apps (`Capacitor.isNativePlatform()`):** Play Store & App Store compliant IndiaMART-style B2B flow—instead of an in-app payment gateway, suppliers tap **Request Payment Link** (`/api/payments/create-payment-link/`), and Razorpay automatically sends the hosted payment link via **Email & SMS**.
+  - **Automatic Webhook Activation:** `RazorpayWebhookView` (`/api/payments/webhook/`) verifies `X-Razorpay-Signature` and handles `payment_link.paid`, `order.paid`, and `payment.captured` to automatically activate Pro Annual + Gold Shield or Single Buy Lead unlocks.
 - **Multi-Select & Custom Industry Categories in Settings:**
   - Interactive chip selector in Settings supporting standard sector toggling alongside custom industry tag creation and deletion.
 - **High-Priority Heads-Up Push Notifications Channel (v2) & Alert Center:**
@@ -241,10 +242,13 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
 - If terms are mutually agreed in the Trade Desk, finalizing the deal automatically locks in the agreed unit price, currency, and Incoterm from the Trade Desk and recalculates the total deal value dynamically ($\text{Total} = \text{Agreed Unit Price} \times \text{RFQ Quantity}$).
 - Dynamic real-time banners in `CompareQuotesModal` and `my-needs/$rfqId.tsx` display the exact negotiation state (Pending Counter Target Price, Counter Proposal Received, or Mutually Agreed).
 
-### 15. Android Native Intent Interception & Deep-Link UPI Payment Engine
-- `MainActivity.java` extends Capacitor's `BridgeWebViewClient` with custom `shouldOverrideUrlLoading` that intercepts deep-link schemes (`upi://`, `tez://`, `phonepe://`, `paytmmp://`, `bhim://`) and `intent://` URIs, launching native UPI apps directly or alerting users if no UPI app is installed.
-- Android manifest declarations (`<queries>`) allow inter-process intent resolution on Android 11+ without package visibility restrictions.
-- Razorpay checkout is configured with `webview_intent: true` and enabled wallet/emi/paylater options for seamless in-app payment execution.
+### 15. Store-Compliant Hybrid B2B Payment & Webhook Engine
+- **Platform-Aware Checkout (`Capacitor.isNativePlatform()`):**
+  - On **Web**, `launchRazorpayPayment` opens the standard Razorpay Checkout modal (`create-order` → `verify-payment`) with `webview_intent: true`.
+  - On **Android & iOS Native Apps**, `SubscriptionModal.tsx` and `live-rfqs/$rfqId.tsx` switch to **Request Payment Link** (`POST /api/payments/create-payment-link/`), eliminating in-app third-party checkout UI to comply with Google Play Billing and Apple App Store 3.1.1 policies.
+- **Automated Email & SMS Delivery:** `CreatePaymentLinkView` creates a Razorpay Payment Link (`client.payment_link.create`) with `notify: { sms, email }` so suppliers receive and pay the link outside the app.
+- **Webhook Auto-Activation (`RazorpayWebhookView`):** Verifies `X-Razorpay-Signature` using `RAZORPAY_WEBHOOK_SECRET` and processes `payment_link.paid`, `order.paid`, and `payment.captured` events via `_activate_payment_plan` to automatically grant Pro Annual + Gold Shield or unlock Single Buy Leads.
+- **Android Deep-Link UPI Support:** `MainActivity.java` retains `BridgeWebViewClient.shouldOverrideUrlLoading` intent interception (`upi://`, `tez://`, `phonepe://`, `paytmmp://`, `bhim://`) and `AndroidManifest.xml` `<queries>` declarations.
 
 ### 16. Multi-Select Industry Taxonomy & Custom Tagging Engine
 - Completely modernized the Industry section in `Settings`: users can select multiple industries from standard options (`Agro`, `Textiles`, `Spices`, `Engineering`, etc.), type and add custom industry categories dynamically, and remove custom badges.
@@ -296,6 +300,10 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
 | `GET` | `/api/notifications/` | IsAuthenticated | Fetch in-app notifications |
 | `GET` | `/api/arab-opportunities/` | AllowAny | Browse GCC & African procurement tenders |
 | `GET` | `/api/knowledge-articles/` | AllowAny | Browse trade compliance guides |
+| `POST` | `/api/payments/create-order/` | IsAuthenticated | Create Razorpay order for Web checkout |
+| `POST` | `/api/payments/create-payment-link/` | IsAuthenticated | Create Razorpay Payment Link & send via Email/SMS (Native B2B flow) |
+| `POST` | `/api/payments/verify-payment/` | IsAuthenticated | Verify Razorpay Web checkout signature & activate plan |
+| `POST` | `/api/payments/webhook/` | AllowAny | Razorpay webhook (`payment_link.paid`, `order.paid`, `payment.captured`) |
 | `GET` | `/api/download-apk/` | AllowAny | Download APK package (`?variant=release` or `?variant=debug`) |
 
 ---
