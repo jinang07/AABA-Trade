@@ -178,8 +178,8 @@ export function SubscriptionModal({
             });
             setCompulsoryProductOpen(true);
           } else {
-            toast.success("Pro Annual Subscription activated — Gold Shield awarded!", {
-              description: "Gold Shield trust mark active. Unlimited quoting on all RFQs, trade opportunities, and knowledge hub unlocked.",
+            toast.success("AABA Verified Exporter status activated — Gold Shield awarded!", {
+              description: "Gold Shield verification active. Unlimited FOB/CIF quoting on all RFQs, live tenders, and Export Docs enabled.",
             });
           }
         }

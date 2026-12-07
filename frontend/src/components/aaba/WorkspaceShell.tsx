@@ -51,7 +51,7 @@ const supplierNav = [
   { to: "/live-rfqs", label: "Live RFQs", icon: Inbox },
   { to: "/trade-desk", label: "Trade Desk", icon: Bot },
   { to: "/opportunities", label: "Tenders", icon: Globe2 },
-  { to: "/knowledge", label: "Knowledge", icon: BookOpen },
+  { to: "/knowledge", label: "Export Docs", icon: BookOpen },
   { to: "/settings", label: "Settings", icon: SettingsIcon },
 ];
 

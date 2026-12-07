@@ -36,9 +36,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/_authenticated/knowledge/")({
   head: () => ({
     meta: [
-      { title: "Knowledge Hub — AABA" },
-      { name: "description", content: "Trade compliance guides for GCC and African markets." },
-      { property: "og:title", content: "Knowledge Hub — AABA" },
+      { title: "Export Docs & Compliance — AABA" },
+      { name: "description", content: "Export paperwork, customs duties, and trade compliance for GCC and African markets." },
+      { property: "og:title", content: "Export Docs & Compliance — AABA" },
       {
         property: "og:description",
         content: "Trade compliance guides for GCC and African markets.",
@@ -141,7 +141,7 @@ function KnowledgeIndex() {
       <div className="flex flex-wrap items-start justify-between gap-4 min-w-0">
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h1 className="font-display text-2xl sm:text-3xl font-bold break-words">Knowledge Hub</h1>
+            <h1 className="font-display text-2xl sm:text-3xl font-bold break-words">Export Docs & Compliance</h1>
             {isGated && (
               <span className="rounded-full bg-saffron/20 border border-saffron/40 px-2.5 py-0.5 text-xs font-bold text-saffron uppercase tracking-wider shrink-0">
                 Preview Mode

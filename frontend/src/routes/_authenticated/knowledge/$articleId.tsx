@@ -27,7 +27,7 @@ export const Route = createFileRoute(
 )({
   head: () => ({
     meta: [
-      { title: "Compliance Guide — AABA Knowledge Hub" },
+      { title: "Compliance Guide — AABA Export Docs" },
       {
         name: "description",
         content: "Step-by-step trade compliance guide, official circulars, and PDF handbooks.",
@@ -41,7 +41,7 @@ export const Route = createFileRoute(
         This compliance guide could not be found or loaded.
       </p>
       <Button asChild variant="outline" size="sm">
-        <Link to="/knowledge">← Return to Knowledge Hub</Link>
+        <Link to="/knowledge">← Return to Export Docs</Link>
       </Button>
     </div>
   ),
@@ -100,7 +100,7 @@ function KnowledgeDetail() {
           The requested compliance guide does not exist or has been moved.
         </p>
         <Button asChild>
-          <Link to="/knowledge">Browse Knowledge Hub</Link>
+          <Link to="/knowledge">Browse Export Docs</Link>
         </Button>
       </div>
     );
