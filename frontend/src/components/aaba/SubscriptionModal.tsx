@@ -555,7 +555,7 @@ export function SubscriptionGate({
 
         <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-saffron/15 border border-saffron/30 px-3 py-1 text-xs font-bold text-saffron uppercase tracking-wider">
           <Crown className="size-3.5 fill-current" />
-          Pro Subscribers Only
+          Verified Exporters Only
         </span>
 
         <h2 className="mt-3 font-display text-2xl font-bold">{title}</h2>
@@ -568,23 +568,23 @@ export function SubscriptionGate({
             onClick={() => setModalOpen(true)}
           >
             <Crown className="mr-2 size-4 fill-current" />
-            Unlock {featureName} — ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr
+            Become a Verified Exporter — ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr
           </Button>
           <button
             type="button"
             onClick={() => setModalOpen(true)}
             className="block w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 cursor-pointer transition-colors"
           >
-            Or buy a single lead for ₹{SINGLE_PRICE.toLocaleString("en-IN")} →
+            Or submit a single RFQ quote for ₹{SINGLE_PRICE.toLocaleString("en-IN")} + GST →
           </button>
         </div>
 
         {/* Mini feature pills */}
         <div className="mt-6 flex flex-wrap justify-center gap-2 max-w-md">
           {[
-            { icon: Zap, label: "Send Quotations" },
-            { icon: ShieldCheck, label: "Buyer Contacts" },
-            { icon: Sparkles, label: "Recommended First" },
+            { icon: Zap, label: "FOB/CIF Quotations" },
+            { icon: ShieldCheck, label: "IEC/GST Verified" },
+            { icon: Sparkles, label: "Live GCC Tenders" },
           ].map(({ icon: Icon, label }) => (
             <span
               key={label}
@@ -630,7 +630,7 @@ export function SubscriptionBanner({ className }: { className?: string }) {
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
               <p className="font-display font-bold text-sm sm:text-base leading-snug">
-                Upgrade to Pro — Get Recommended First to Buyers
+                Become a Verified Exporter — Bid on GCC & Africa Tenders
               </p>
               <span className="rounded-full bg-amber-500/20 border border-amber-500/40 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-400 shrink-0">
                 ₹{ANNUAL_PRICE.toLocaleString("en-IN")}/yr + GST
@@ -639,10 +639,9 @@ export function SubscriptionBanner({ className }: { className?: string }) {
             <p className="mt-1 text-xs text-muted-foreground leading-relaxed max-w-2xl">
               Free plan: view requirements only.{" "}
               <strong>
-                Subscribe to send quotations, view live GCC tenders, access the Knowledge Hub, and
-                be recommended first to importers (₹9,999/- + GST/yr for first 100 members, ₹15,000/- + GST after).
+                Complete IEC/GST Gold Shield verification to submit unlimited FOB/CIF quotes, bid on live GCC/Africa tenders, and access the Export Trade Desk (₹9,999/- + GST/yr for first 100 members, ₹15,000/- + GST after).
               </strong>{" "}
-              Or buy a single lead for ₹{SINGLE_PRICE.toLocaleString("en-IN")} + GST.
+              Or submit a single RFQ quote for ₹{SINGLE_PRICE.toLocaleString("en-IN")} + GST.
             </p>
           </div>
         </div>
