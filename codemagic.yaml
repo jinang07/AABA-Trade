@@ -6,6 +6,9 @@ workflows:
     integrations:
       app_store_connect: codemagic
     environment:
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.afroarab.app
       node: 22
       xcode: latest
     scripts:
@@ -21,13 +24,8 @@ workflows:
           LATEST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "com.afroarab.app" 2>/dev/null || true)
           if [ -z "$LATEST_BUILD_NUMBER" ]; then LATEST_BUILD_NUMBER=1; fi
           agvtool new-version -all $(($LATEST_BUILD_NUMBER + 1))
-      - name: Set up keychain and fetch signing files
+      - name: Set up code signing settings on Xcode project
         script: |
-          keychain initialize
-          app-store-connect fetch-signing-files "com.afroarab.app" \
-            --type IOS_APP_STORE \
-            --create
-          keychain add-certificates
           xcode-project use-profiles --project "frontend/ios/App/App.xcodeproj"
       - name: Build ipa for distribution
         script: |
