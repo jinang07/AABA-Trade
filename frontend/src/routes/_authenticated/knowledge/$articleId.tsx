@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import { djangoApi } from "@/lib/api";
+import { resolveMediaUrl } from "@/lib/django-client";
 import { shortDate } from "@/lib/aaba";
 import { useProfile } from "@/lib/auth";
 import { SubscriptionModal } from "@/components/aaba/SubscriptionModal";
@@ -47,17 +48,7 @@ export const Route = createFileRoute(
   ),
 });
 
-function resolveMediaUrl(url: string | null | undefined): string {
-  if (!url) return "";
-  const trimmed = url.trim();
-  if (!/^(https?:\/\/|\/)/i.test(trimmed)) {
-    return "";
-  }
-  if (trimmed.includes(":8000/media/")) {
-    return "/media/" + trimmed.split(":8000/media/")[1];
-  }
-  return trimmed;
-}
+// Uses shared resolveMediaUrl from @/lib/django-client
 
 function KnowledgeDetail() {
   const { articleId } = Route.useParams();

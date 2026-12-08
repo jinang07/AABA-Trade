@@ -59,6 +59,23 @@ export function getDjangoApiBase(): string {
   return candidates[0];
 }
 
+export function resolveMediaUrl(url: string | null | undefined): string {
+  if (!url) return "";
+  const trimmed = url.trim();
+  if (!/^(https?:\/\/|\/)/i.test(trimmed)) {
+    return "";
+  }
+  const origin = getDjangoApiBase().replace(/\/api\/?$/, "");
+  if (trimmed.includes(":8000/media/")) {
+    const mediaPath = "/media/" + trimmed.split(":8000/media/")[1];
+    return isNative && origin.startsWith("http") ? `${origin}${mediaPath}` : mediaPath;
+  }
+  if (trimmed.startsWith("/") && isNative && origin.startsWith("http")) {
+    return `${origin}${trimmed}`;
+  }
+  return trimmed;
+}
+
 export function setActiveApiBase(url: string) {
   activeApiBase = url;
 }

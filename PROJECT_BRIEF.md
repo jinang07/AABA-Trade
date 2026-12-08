@@ -3,8 +3,8 @@
 > **Platform:** Afro Arab Business Association (AABA) Trade Gateway  
 > **Status:** Production-Ready & Feature Complete (Web SSR + Cross-Platform Android / iOS Hybrid)  
 > **Local Endpoints:** Frontend: `http://localhost:8080/` | Backend API: `http://localhost:8000/api/`  
-> **Current Version:** Android Release Bundle: `v1.1.10` (Build `12`) | Internal Testing Track Ready  
-> **Last Updated:** December 2026 (Play Store & App Store Compliant IndiaMART-Style B2B Payment Link Flow, `payment_link.paid` Webhook Auto-Activation, Internal Testing .AAB Release v1.1.10 / Build 12)
+> **Current Version:** Android `v1.1.11` (Build `13`) | iOS `v1.1.11` (`com.afroarab.app`, TestFlight CI/CD)  
+> **Last Updated:** December 2026 (v1.1.11 — iOS App Store & Google Play Compliance, In-App Account Deletion, Export Docs Rebranding, Codemagic iOS CI/CD, Buyer-Only Quote Acceptance Guard & RFQ Cache Invalidation)
 
 ---
 
@@ -278,6 +278,7 @@ AABA solves these bottlenecks with an end-to-end digital corridor featuring:
 | `POST` | `/api/auth/register/` | AllowAny | Register new buyer or supplier account; returns Token & Profile |
 | `POST` | `/api/auth/login/` | AllowAny | Authenticate user; returns Token, User, and Profile |
 | `POST` | `/api/auth/logout/` | IsAuthenticated | Invalidate user auth token |
+| `DELETE/POST` | `/api/auth/delete_account/` | IsAuthenticated | Permanently delete user account, auth tokens, and profile |
 | `GET` | `/api/auth/user/` | IsAuthenticated | Fetch current user object and associated Profile |
 | `GET` | `/api/profiles/` | AllowAny | List profiles (filterable by `?role=supplier` or `?role=buyer`) |
 | `GET/PATCH` | `/api/profiles/{id}/` | IsAuthenticated | Retrieve or update profile details (validates GST/PAN) |
@@ -346,7 +347,8 @@ src/routes/
 - **Database Migrations:** All migrations cleanly applied up to `0008_profile_company_registration_number.py` and `0017_alter_notification_notification_type_and_more.py`.
 - **Production Web Build:** Passes `npm run build:spa` and `npm run build` with complete packaging.
 - **Capacitor Mobile Sync:** Passes `npx cap sync android` with clean asset copying and 6 active plugins.
-- **Android App Bundle (.AAB) Release Build:** Passes `gradlew bundleRelease` producing signed bundle `app-release.aab` (4.31 MB), Version `1.1.10`, Build `12`, signed with `aaba-upload-key.jks`, jar signature verified for Google Play Console Internal Testing.
+- **Android App Bundle (.AAB) Release Build:** Version bumped to `1.1.11` (`versionCode 13`) in `frontend/android/app/build.gradle` (following signed `v1.1.10` / Build `12` Internal Testing `.aab` verified with `aaba-upload-key.jks`).
+- **iOS Release Pipeline (Codemagic):** Configured `codemagic.yaml` (`ios-release` on `mac_mini_m2`) for `com.afroarab.app` (`v1.1.11`) with automatic TestFlight build number increment and App Store distribution signing.
 - **Mobile Responsive:** All modals, quote comparison cards, and action buttons audited for small-viewport integrity.
 
 ---
@@ -455,4 +457,30 @@ src/routes/
 - **Finalized Deal Cleanup (`my-needs/$rfqId.tsx` & `CompareQuotesModal.tsx`):**
   - Hid the **Trade Desk & Negotiation** button and active negotiation status banners once a quote is awarded (`isWinner`) or the requirement is fulfilled (`isFulfilled` / `isRfqFulfilled`).
   - Non-winning quotes in `CompareQuotesModal` now display a disabled **`Deal Closed (Other Supplier)`** state once the deal is awarded.
+
+---
+
+## 12. Release v1.1.11 (Android Build 13 / iOS TestFlight) Highlights & Architectural Updates
+
+### A. iOS App Store & Google Play Store Compliance
+- **In-App Account Deletion (Guideline 5.1.1(v)):**
+  - Added `DeleteAccountView` (`DELETE/POST /api/auth/delete_account/`) in `backend/apps/accounts/views.py` and `urls.py` to permanently delete DRF auth tokens, the linked `Profile`, any unlinked matching `Profile`, and the `User` record.
+  - Exposed in-app under **Settings → Help and Support → Delete Account** (`frontend/src/routes/_authenticated/settings.tsx`).
+- **B2B Exporter Membership & Paywall Copy Alignment:**
+  - Updated `SubscriptionGate`, `SubscriptionBanner`, and `SubscriptionModal` (`SubscriptionModal.tsx`) to reflect commercial B2B physical-goods export facilitation (*AABA Verified Exporter Annual Plan* & *Single RFQ / Tender Quote Submission*, 18% GST tax invoice) and native **Request Payment Link** delivery without in-app checkout UI on Android/iOS.
+- **Store Review Notes (`APP_STORE_REVIEW_NOTES.md`):**
+  - Added standardized review notes for Apple App Store Connect (Guidelines 3.1.3(e)/3.1.3(b), 5.1.1(v), camera/photo & push permissions) and Google Play Console.
+
+### B. Export Docs Rebranding (`Knowledge Hub` → `Export Docs`)
+- Renamed "Knowledge Hub" to **Export Docs** across `WorkspaceShell.tsx`, `SubscriptionModal.tsx`, `knowledge/index.tsx`, and `knowledge/$articleId.tsx` to emphasize physical export paperwork, customs duty guidance, and country-specific compliance documentation.
+
+### C. iOS App Configuration & Codemagic CI/CD (`codemagic.yaml`)
+- **iOS Project & Assets:** Configured Bundle ID `com.afroarab.app` and marketing version `1.1.11` in `frontend/ios/App/App.xcodeproj/project.pbxproj`, along with updated iOS `AppIcon.appiconset`, `Splash.imageset`, `Info.plist`, and `AppDelegate.swift`.
+- **Automated TestFlight Workflow:** Added `codemagic.yaml` (`ios-release` on `mac_mini_m2`) to run `npm install`, `npm run build:spa`, `npx cap sync ios`, auto-increment the TestFlight build number (`app-store-connect get-latest-testflight-build-number` + `agvtool`), apply `aaba_app_store` signing profile and distribution certificate, build the `.ipa`, and publish to TestFlight.
+
+### D. Buyer-Only Quote Acceptance Guard & RFQ Cache Invalidation
+- **Backend & Frontend Handshake Hardening:**
+  - Removed the supplier-side acceptance bypass from `live-rfqs/$rfqId.tsx`.
+  - Added `RFQQuoteViewSet.perform_update` in `backend/apps/trade/views.py` so only the buyer who owns the RFQ (or staff/admin) can transition a quote to `accepted`, raising `PermissionDenied` otherwise.
+- **Immediate RFQ List Refresh:** Updated `post-rfq.tsx` to invalidate RFQ queries immediately after posting a requirement so buyer lists stay in sync without manual reloads.
 
