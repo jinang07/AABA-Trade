@@ -272,25 +272,6 @@ function SubmitQuote() {
     }
   }
 
-  async function simulateHandshake() {
-    if (!mine) {
-      toast.error("Please submit a quote first before establishing a handshake.");
-      return;
-    }
-    try {
-      const newStatus = mine.status === "accepted" ? "pending" : "accepted";
-      await djangoApi.from("rfq_quotes").update({ status: newStatus }).eq("id", mine.id);
-      await queryClient.invalidateQueries();
-      if (newStatus === "accepted") {
-        toast.success("Buyer handshake established. Contact details are now accessible.");
-      } else {
-        toast.info("Handshake reverted to pending. Contact details protected.");
-      }
-    } catch {
-      toast.error("Failed to update handshake status");
-    }
-  }
-
   if (!rfq) return <p className="text-sm text-muted-foreground">Loading RFQ…</p>;
 
   return (
@@ -629,36 +610,9 @@ function SubmitQuote() {
                 Submit a competitive quotation below. When the buyer shortlists or accepts your
                 quote, the mutual handshake unlocks their direct contact info.
               </p>
-
-              {/* Simulation test button */}
-              {mine && (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="mt-3 text-xs border-emerald-500/40 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 cursor-pointer"
-                  onClick={simulateHandshake}
-                >
-                  <Sparkles className="mr-1.5 size-3.5 text-emerald-500" />
-                  Simulate Mutual Handshake (Buyer Accepts Quote)
-                </Button>
-              )}
             </div>
           )}
         </div>
-
-        {/* Reset handshake simulation toggle if active */}
-        {hasHandshake && mine && (
-          <div className="mt-4 pt-3 border-t border-border/40 flex justify-end">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer"
-              onClick={simulateHandshake}
-            >
-              Toggle Handshake Simulation
-            </Button>
-          </div>
-        )}
       </div>
 
       {/* Quotation Section */}

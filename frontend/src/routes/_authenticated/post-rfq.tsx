@@ -1,4 +1,5 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { djangoApi } from "@/lib/api";
@@ -80,6 +81,7 @@ const TIMELINE_PRESETS = [
 function PostRfq() {
   const { data: profile } = useProfile();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const [completeProfileOpen, setCompleteProfileOpen] = useState(false);
   const [form, setForm] = useState({
     product_title: "",
@@ -170,6 +172,12 @@ function PostRfq() {
         target_price: Number(form.target_price),
       });
       if (error) throw error;
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["my-needs"] }),
+        queryClient.invalidateQueries({ queryKey: ["buyer-requirements"] }),
+        queryClient.invalidateQueries({ queryKey: ["overview"] }),
+        queryClient.invalidateQueries({ queryKey: ["live-rfqs"] }),
+      ]);
       toast.success("Requirement published to verified Indian exporters!");
       navigate({ to: "/my-needs" });
     } catch (err) {

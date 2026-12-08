@@ -437,6 +437,19 @@ class RFQQuoteViewSet(viewsets.ModelViewSet):
             qs = qs.filter(status=status_param)
         return qs
 
+    def perform_update(self, serializer):
+        instance = self.get_object()
+        new_status = serializer.validated_data.get('status')
+        if new_status and new_status != instance.status and new_status == 'accepted':
+            user = self.request.user
+            user_profile = getattr(user, 'profile', None)
+            is_admin = bool(user and (user.is_staff or user.is_superuser))
+            is_buyer_owner = bool(user_profile and instance.rfq and instance.rfq.buyer_id == user_profile.id)
+            if not (is_admin or is_buyer_owner):
+                from rest_framework.exceptions import PermissionDenied
+                raise PermissionDenied("Only the buyer who posted this requirement can accept a quote.")
+        serializer.save()
+
     def perform_create(self, serializer):
         if 'supplier' not in serializer.validated_data:
             user_profile = getattr(self.request.user, 'profile', None)
