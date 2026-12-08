@@ -24,7 +24,7 @@ workflows:
         script: |
           cd frontend/ios/App
           LATEST_BUILD_NUMBER=$(app-store-connect get-latest-testflight-build-number "com.afroarab.app" 2>/dev/null || true)
-          if [ -z "$LATEST_BUILD_NUMBER" ] || [ "$LATEST_BUILD_NUMBER" -lt 2 ]; then LATEST_BUILD_NUMBER=2; fi
+          if [ -z "$LATEST_BUILD_NUMBER" ] || [ "$LATEST_BUILD_NUMBER" -lt 3 ]; then LATEST_BUILD_NUMBER=3; fi
           agvtool new-version -all $(($LATEST_BUILD_NUMBER + 1))
       - name: Set up code signing settings on Xcode project
         script: |
