@@ -12,7 +12,7 @@ workflows:
       - name: Install dependencies and build SPA
         script: |
           cd frontend
-          npm ci
+          npm install
           npm run build:spa
           npx cap sync ios
       - name: Increment build number from TestFlight
