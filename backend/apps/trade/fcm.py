@@ -78,6 +78,15 @@ def dispatch_push_notification(recipient_profile, title: str, body: str, link: s
                     default_vibrate_timings=True,
                 ),
             ),
+            apns=messaging.APNSConfig(
+                headers={"apns-priority": "10"},
+                payload=messaging.APNSPayload(
+                    aps=messaging.Aps(
+                        sound="default",
+                        badge=1,
+                    ),
+                ),
+            ),
             data={
                 "link": str(link or "/notifications"),
                 "recipient_id": str(recipient_profile.id),
